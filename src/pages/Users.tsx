@@ -1,15 +1,32 @@
-import React, { useState } from 'react';
-import { MOCK, type User } from '@/data/mock';
+import React, { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import type { AppUser } from '@/hooks/useAuth';
 import { fD } from '@/lib/formatters';
-import { toast } from '@/lib/toast';
-import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 
 const RL: Record<string, string> = { super_admin: '⚡ Super Admin', admin_entreprise: '👔 Admin', technicien: '🔧 Technicien', assistant: '📋 Assistant' };
 
-const UsersPage: React.FC<{ user: User }> = ({ user }) => {
-  const [items, setItems] = useState(() => user.role === 'super_admin' ? [...MOCK.users] : MOCK.users.filter(u => u.company_id === user.company_id));
-  const canManage = ['super_admin', 'admin_entreprise'].includes(user.role);
+const UsersPage: React.FC<{ user: AppUser }> = ({ user }) => {
+  const [items, setItems] = useState<any[]>([]);
+
+  useEffect(() => {
+    const load = async () => {
+      const { data: profiles } = await supabase.from('profiles').select('*, companies(name)').order('first_name');
+      if (!profiles) return;
+
+      // Get roles for all users
+      const userIds = profiles.map(p => p.user_id);
+      const { data: roles } = await supabase.from('user_roles').select('user_id, role');
+      const roleMap = new Map(roles?.map(r => [r.user_id, r.role]) || []);
+
+      setItems(profiles.map(p => ({
+        ...p,
+        role: roleMap.get(p.user_id) || 'technicien',
+        company_name: (p as any).companies?.name || '—',
+      })));
+    };
+    load();
+  }, []);
 
   return (
     <div className="fade-up">
@@ -27,7 +44,7 @@ const UsersPage: React.FC<{ user: User }> = ({ user }) => {
                 <div><div style={{ fontWeight: 500 }}>{u.first_name} {u.last_name}</div><div style={{ fontSize: 11, color: 'hsl(var(--text3))' }}>{u.email}</div></div>
               </div></td>
               <td><span className="tag">{RL[u.role] || u.role}</span></td>
-              <td style={{ color: 'hsl(var(--text2))' }}>{u.companies?.name || '—'}</td>
+              <td style={{ color: 'hsl(var(--text2))' }}>{u.company_name}</td>
               <td style={{ color: 'hsl(var(--text2))', fontSize: 12 }}>{u.last_login_at ? fD(u.last_login_at) : 'Jamais'}</td>
               <td><span className={`badge ${u.two_fa_enabled ? 'b-green' : 'b-gray'}`}>{u.two_fa_enabled ? '✓ Actif' : 'Inactif'}</span></td>
               <td><StatusBadge status={u.is_active ? 'active' : 'suspended'} /></td>

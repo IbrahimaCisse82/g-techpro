@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MOCK, type User } from '@/data/mock';
-import { fAgo } from '@/lib/formatters';
+import { supabase } from '@/integrations/supabase/client';
+import { AuthProvider, useAuth, type AppUser } from '@/hooks/useAuth';
 import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
 import Toasts from '@/components/Toasts';
+import Loader from '@/components/Loader';
 import LoginPage from '@/pages/Login';
 import Dashboard from '@/pages/Dashboard';
 import ClientsPage from '@/pages/Clients';
@@ -19,11 +20,12 @@ type PageId = 'dashboard' | 'companies' | 'clients' | 'interventions' | 'documen
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
-const App: React.FC = () => {
-  const [user, setUser] = useState<User | null>(null);
+const AppContent: React.FC = () => {
+  const { user, loading, signOut } = useAuth();
   const [page, setPage] = useState<PageId>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [searchQ, setSearchQ] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -31,18 +33,48 @@ const App: React.FC = () => {
   const [moreOpen, setMoreOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
+  // Fetch notifications
   useEffect(() => {
     if (!user) return;
-    const myN = MOCK.notifications.filter(n => user.role === 'technicien' ? n.user_id === user.id : (n.company_id === user.company_id || n.user_id === user.id));
-    setUnreadCount(myN.filter(n => !n.is_read).length);
+    const fetchNotifs = async () => {
+      const { data } = await supabase
+        .from('notifications')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (data) {
+        setNotifications(data);
+        setUnreadCount(data.filter(n => !n.is_read).length);
+      }
+    };
+    fetchNotifs();
   }, [user]);
 
+  // Global search
   useEffect(() => {
     if (!searchQ.trim() || !user) { setSearchResults([]); setSearchOpen(false); return; }
-    const q = searchQ.toLowerCase(); const CID = user.company_id; const results: any[] = [];
-    MOCK.clients.filter(c => !CID || c.company_id === CID).filter(c => c.raison_sociale.toLowerCase().includes(q)).slice(0, 3).forEach(c => results.push({ icon: '🏢', label: c.raison_sociale, sub: c.city, type: 'Client', page: 'clients' }));
-    MOCK.interventions.filter(i => !CID || i.company_id === CID).filter(i => i.title.toLowerCase().includes(q)).slice(0, 2).forEach(i => results.push({ icon: '🔧', label: i.title, sub: i.clients?.raison_sociale, type: 'Intervention', page: 'interventions' }));
-    setSearchResults(results.slice(0, 8)); setSearchOpen(results.length > 0);
+    const q = searchQ.toLowerCase();
+    const doSearch = async () => {
+      const results: any[] = [];
+      const { data: clients } = await supabase
+        .from('clients')
+        .select('id, raison_sociale, city')
+        .ilike('raison_sociale', `%${q}%`)
+        .limit(3);
+      clients?.forEach(c => results.push({ icon: '🏢', label: c.raison_sociale, sub: c.city, type: 'Client', page: 'clients' }));
+
+      const { data: ints } = await supabase
+        .from('interventions')
+        .select('id, title, clients(raison_sociale)')
+        .ilike('title', `%${q}%`)
+        .limit(2);
+      ints?.forEach(i => results.push({ icon: '🔧', label: i.title, sub: (i as any).clients?.raison_sociale, type: 'Intervention', page: 'interventions' }));
+
+      setSearchResults(results.slice(0, 8));
+      setSearchOpen(results.length > 0);
+    };
+    const t = setTimeout(doSearch, 300);
+    return () => clearTimeout(t);
   }, [searchQ, user]);
 
   useEffect(() => {
@@ -52,7 +84,8 @@ const App: React.FC = () => {
 
   const navTo = (pg: PageId) => { setPage(pg); setMoreOpen(false); };
 
-  if (!user) return <><LoginPage onLogin={u => { setUser(u); setPage('dashboard'); }} /><Toasts /></>;
+  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100dvh' }}><Loader /></div>;
+  if (!user) return <><LoginPage /><Toasts /></>;
 
   const isSuper = user.role === 'super_admin';
   const isTech = user.role === 'technicien';
@@ -111,8 +144,27 @@ const App: React.FC = () => {
   const BN_PINNED = pins.map(id => NAV.find(n => n.id === id)).filter(Boolean) as NavItem[];
   const BN_EXTRA = NAV.filter(n => !pins.includes(n.id));
 
-  // Notif panel data
-  const notifs = MOCK.notifications.filter(n => user.role === 'technicien' ? n.user_id === user.id : (n.company_id === user.company_id || n.user_id === user.id)).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  const markAllRead = async () => {
+    await supabase.from('notifications').update({ is_read: true }).eq('is_read', false);
+    setNotifications(p => p.map(n => ({ ...n, is_read: true })));
+    setUnreadCount(0);
+  };
+
+  const markRead = async (nId: string) => {
+    await supabase.from('notifications').update({ is_read: true }).eq('id', nId);
+    setNotifications(p => p.map(n => n.id === nId ? { ...n, is_read: true } : n));
+    setUnreadCount(p => Math.max(0, p - 1));
+  };
+
+  const fAgo = (d: string) => {
+    const diff = Date.now() - new Date(d).getTime();
+    const m = Math.floor(diff / 60000);
+    if (m < 60) return m + ' min';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h';
+    return Math.floor(h / 24) + 'j';
+  };
+
   const typeIcons: Record<string, string> = { licence: '⚠️', intervention: '🔧', financier: '💰', message: '💬' };
   const typeColors: Record<string, string> = { licence: 'hsl(var(--warning))', intervention: 'hsl(var(--primary))', message: 'hsl(var(--info))', financier: 'hsl(var(--success))' };
 
@@ -156,7 +208,7 @@ const App: React.FC = () => {
                 <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fn} {ln}</div>
                 <div style={{ fontSize: 11, color: 'hsl(var(--text2))', whiteSpace: 'nowrap' }}>{RL[user.role]}</div>
               </div>
-              <button className="icon-btn" title="Déconnexion" onClick={() => { setUser(null); toast.info('Déconnecté'); }}><Ico n="logout" size={14} /></button>
+              <button className="icon-btn" title="Déconnexion" onClick={() => { signOut(); toast.info('Déconnecté'); }}><Ico n="logout" size={14} /></button>
             </div>
           </div>
         </aside>
@@ -218,7 +270,7 @@ const App: React.FC = () => {
                 <span className="bn-drawer-label">{n.label}</span>
               </button>
             ))}
-            <button className="bn-drawer-item" onClick={() => { setUser(null); toast.info('Déconnecté'); }}>
+            <button className="bn-drawer-item" onClick={() => { signOut(); toast.info('Déconnecté'); }}>
               <div className="bn-drawer-icon" style={{ background: 'rgba(244,63,94,.08)' }}><Ico n="logout" size={22} col="hsl(var(--destructive))" /></div>
               <span className="bn-drawer-label" style={{ color: 'hsl(var(--destructive))' }}>Quitter</span>
             </button>
@@ -231,24 +283,21 @@ const App: React.FC = () => {
           <div className="notif-panel-header">
             <div className="notif-panel-title">Notifications</div>
             <div style={{ display: 'flex', gap: 6 }}>
-              <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => { MOCK.notifications.forEach(n => { n.is_read = true; }); setUnreadCount(0); }}>Tout lire</button>
+              <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={markAllRead}>Tout lire</button>
               <button className="icon-btn" onClick={() => setNotifOpen(false)}><Ico n="x" size={14} /></button>
             </div>
           </div>
           <div style={{ flex: 1, overflowY: 'auto' }}>
-            {notifs.length === 0 ? <div style={{ padding: 24, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>🎉 Aucune notification</div>
-              : notifs.map(n => (
-                <div key={n.id} className={`notif-item${n.is_read ? '' : ' unread'}`} onClick={() => { if (!n.is_read) { n.is_read = true; setUnreadCount(p => Math.max(0, p - 1)); } }}>
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    <div style={{ width: 34, height: 34, borderRadius: 9, background: (typeColors[n.type] || 'hsl(var(--text2))') + '22', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0 }}>{typeIcons[n.type] || '🔔'}</div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
-                        <div className="notif-item-title" style={{ flex: 1 }}>{n.title}</div>
-                        {!n.is_read && <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'hsl(var(--primary))', flexShrink: 0 }} />}
-                      </div>
-                      <div className="notif-item-body">{n.body}</div>
-                      <div className="notif-item-time" style={{ marginTop: 5 }}>{fAgo(n.created_at)}</div>
+            {notifications.length === 0 ? <div style={{ padding: 24, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>🎉 Aucune notification</div>
+              : notifications.map(n => (
+                <div key={n.id} className={`notif-item${n.is_read ? '' : ' unread'}`} onClick={() => { if (!n.is_read) markRead(n.id); }}>
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: typeColors[n.type] || 'hsl(var(--text3))', flexShrink: 0, marginTop: 6 }} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span>{typeIcons[n.type] || '📌'}</span>{n.title}
                     </div>
+                    <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginTop: 2, lineHeight: 1.4 }}>{n.body}</div>
+                    <div style={{ fontSize: 10, color: 'hsl(var(--text3))', marginTop: 4 }}>{fAgo(n.created_at)}</div>
                   </div>
                 </div>
               ))}
@@ -259,5 +308,11 @@ const App: React.FC = () => {
     </>
   );
 };
+
+const App: React.FC = () => (
+  <AuthProvider>
+    <AppContent />
+  </AuthProvider>
+);
 
 export default App;
