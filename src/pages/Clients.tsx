@@ -1,0 +1,137 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { MOCK, type User, type Client } from '@/data/mock';
+import { fC, fD } from '@/lib/formatters';
+import { toast } from '@/lib/toast';
+import Ico from '@/components/Ico';
+import StatusBadge from '@/components/StatusBadge';
+import Loader from '@/components/Loader';
+import ClientDetailPage from './ClientDetail';
+
+interface Props { user: User; }
+
+const ClientsPage: React.FC<Props> = ({ user }) => {
+  const [items, setItems] = useState<Client[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [modal, setModal] = useState(false);
+  const [editClient, setEditClient] = useState<Client | null>(null);
+  const [search, setSearch] = useState('');
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [form, setForm] = useState({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' });
+  const CID = user.company_id;
+  const canEdit = ['super_admin', 'admin_entreprise'].includes(user.role);
+
+  const load = useCallback(() => {
+    setItems(MOCK.clients.filter(c => c.company_id === CID));
+    setLoading(false);
+  }, [CID]);
+  useEffect(() => { load(); }, [load]);
+
+  const save = () => {
+    if (!form.raison_sociale) { toast.error('La raison sociale est requise'); return; }
+    if (editClient) {
+      const mi = MOCK.clients.findIndex(x => x.id === editClient.id);
+      if (mi >= 0) MOCK.clients[mi] = { ...MOCK.clients[mi], ...form };
+      setItems(p => p.map(x => x.id === editClient.id ? { ...x, ...form } : x));
+      setModal(false); setEditClient(null);
+      setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' });
+      toast.success('Client mis à jour ✅'); return;
+    }
+    MOCK.clients.push({ id: 'cl_' + Date.now(), ...form, company_id: CID!, is_active: true, score_rentabilite: 50, siret: '' } as Client);
+    toast.success('Client créé (sandbox)');
+    setModal(false); setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' }); load();
+  };
+
+  const exportCSV = () => {
+    const headers = ['Raison sociale', 'Email', 'Téléphone', 'Ville', 'Catégorie', 'Score', 'Statut'];
+    const rows = filtered.map(c => [c.raison_sociale, c.email || '', c.phone || '', c.city || '', c.category || '', c.score_rentabilite || 0, c.is_active ? 'Actif' : 'Suspendu']);
+    const csv = [headers, ...rows].map(r => r.join(';')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'clients.csv'; a.click();
+    toast.success('Export CSV téléchargé');
+  };
+
+  const filtered = items.filter(c => !search || c.raison_sociale.toLowerCase().includes(search.toLowerCase()) || c.city?.toLowerCase().includes(search.toLowerCase()) || c.email?.toLowerCase().includes(search.toLowerCase()));
+
+  if (selectedClient) return <ClientDetailPage client={selectedClient} user={user} onBack={() => setSelectedClient(null)} />;
+  if (loading) return <Loader />;
+
+  return (
+    <div className="fade-up">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.6px' }}>Clients ({filtered.length})</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative' }}>
+            <input placeholder="Rechercher..." value={search} onChange={e => setSearch(e.target.value)}
+              style={{ paddingLeft: 10, paddingRight: 10, height: 32, background: 'hsl(var(--surface2))', border: '1px solid hsl(var(--border2))', borderRadius: 7, color: 'hsl(var(--text))', fontFamily: "'Inter',sans-serif", fontSize: 13, outline: 'none', width: 180 }} />
+          </div>
+          <button className="btn btn-ghost btn-sm" onClick={exportCSV}><Ico n="download" size={13} /> CSV</button>
+          {canEdit && <button className="btn btn-primary btn-sm" onClick={() => setModal(true)}><Ico n="plus" size={13} /> Nouveau client</button>}
+        </div>
+      </div>
+      <div className="g-card">
+        <div className="table-wrap">
+          <table>
+            <thead><tr>{['Client', 'Contact', 'Localité', 'Catégorie', 'Rentabilité', 'Statut', ''].map(c => <th key={c}>{c}</th>)}</tr></thead>
+            <tbody>
+              {filtered.map(c => (
+                <tr key={c.id}>
+                  <td><div style={{ fontWeight: 500 }}>{c.raison_sociale}</div><div style={{ fontSize: 11, color: 'hsl(var(--text3))', marginTop: 2 }}>{c.siret}</div></td>
+                  <td><div style={{ fontSize: 13 }}>{c.email || '—'}</div><div style={{ fontSize: 12, color: 'hsl(var(--text2))' }}>{c.phone}</div></td>
+                  <td style={{ color: 'hsl(var(--text2))', whiteSpace: 'nowrap' }}>{(c.postal_code ? c.postal_code + ' ' : '') + c.city || '—'}</td>
+                  <td>{c.category ? <span className="tag">{c.category}</span> : '—'}</td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div className="progress-bar-wrap" style={{ width: 60 }}>
+                        <div className="progress-fill" style={{ width: (c.score_rentabilite || 0) + '%', background: c.score_rentabilite > 80 ? 'hsl(var(--success))' : c.score_rentabilite > 50 ? 'hsl(var(--warning))' : 'hsl(var(--destructive))' }} />
+                      </div>
+                      <span style={{ fontSize: 12, color: 'hsl(var(--text2))', minWidth: 28 }}>{c.score_rentabilite || 0}%</span>
+                    </div>
+                  </td>
+                  <td><StatusBadge status={c.is_active ? 'active' : 'suspended'} /></td>
+                  <td>
+                    <div style={{ display: 'flex', gap: 5 }}>
+                      {canEdit && <button className="icon-btn" title="Modifier" onClick={e => { e.stopPropagation(); setEditClient(c); setForm({ raison_sociale: c.raison_sociale, email: c.email, phone: c.phone, city: c.city, category: c.category, postal_code: c.postal_code }); setModal(true); }}><Ico n="edit" size={13} /></button>}
+                      <button className="btn btn-ghost btn-sm" onClick={() => setSelectedClient(c)}>Voir →</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {modal && (
+        <div className="overlay" onClick={() => setModal(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-title">{editClient ? 'Modifier le client' : 'Nouveau client'}</div>
+              <button className="icon-btn" onClick={() => setModal(false)}><Ico n="x" size={16} /></button>
+            </div>
+            <div className="form-group"><label className="form-label">Raison sociale *</label><input className="form-input" placeholder="Nom de l'entreprise..." value={form.raison_sociale} onChange={e => setForm(p => ({ ...p, raison_sociale: e.target.value }))} /></div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="form-group"><label className="form-label">Email</label><input className="form-input" type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} /></div>
+              <div className="form-group"><label className="form-label">Téléphone</label><input className="form-input" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} /></div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="form-group"><label className="form-label">Ville</label><input className="form-input" value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))} /></div>
+              <div className="form-group"><label className="form-label">Code postal</label><input className="form-input" value={form.postal_code} onChange={e => setForm(p => ({ ...p, postal_code: e.target.value }))} /></div>
+            </div>
+            <div className="form-group"><label className="form-label">Catégorie</label>
+              <select className="form-select" value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))}>
+                <option value="">Sélectionner...</option>
+                {['Résidentiel', 'Commerce', 'Industrie', 'Hôtellerie', 'Santé', 'Collectivité', 'Autre'].map(c => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-ghost" onClick={() => { setModal(false); setEditClient(null); setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' }); }}>Annuler</button>
+              <button className="btn btn-primary" onClick={save}><Ico n="check" size={13} /> {editClient ? 'Mettre à jour' : 'Créer le client'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ClientsPage;
