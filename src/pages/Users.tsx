@@ -1,0 +1,41 @@
+import React, { useState } from 'react';
+import { MOCK, type User } from '@/data/mock';
+import { fD } from '@/lib/formatters';
+import { toast } from '@/lib/toast';
+import Ico from '@/components/Ico';
+import StatusBadge from '@/components/StatusBadge';
+
+const RL: Record<string, string> = { super_admin: '⚡ Super Admin', admin_entreprise: '👔 Admin', technicien: '🔧 Technicien', assistant: '📋 Assistant' };
+
+const UsersPage: React.FC<{ user: User }> = ({ user }) => {
+  const [items, setItems] = useState(() => user.role === 'super_admin' ? [...MOCK.users] : MOCK.users.filter(u => u.company_id === user.company_id));
+  const canManage = ['super_admin', 'admin_entreprise'].includes(user.role);
+
+  return (
+    <div className="fade-up">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+        <div style={{ fontSize: 22, fontWeight: 800 }}>Utilisateurs ({items.length})</div>
+      </div>
+      <div className="g-card"><div className="table-wrap"><table>
+        <thead><tr>{['Utilisateur', 'Rôle', 'Entreprise', 'Dernière connexion', '2FA', 'Statut'].map(c => <th key={c}>{c}</th>)}</tr></thead>
+        <tbody>{items.map(u => {
+          const ini = ((u.first_name[0] || u.email[0] || '?') + (u.last_name[0] || '')).toUpperCase();
+          return (
+            <tr key={u.id}>
+              <td><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--grad-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 800, color: 'white', flexShrink: 0 }}>{ini}</div>
+                <div><div style={{ fontWeight: 500 }}>{u.first_name} {u.last_name}</div><div style={{ fontSize: 11, color: 'hsl(var(--text3))' }}>{u.email}</div></div>
+              </div></td>
+              <td><span className="tag">{RL[u.role] || u.role}</span></td>
+              <td style={{ color: 'hsl(var(--text2))' }}>{u.companies?.name || '—'}</td>
+              <td style={{ color: 'hsl(var(--text2))', fontSize: 12 }}>{u.last_login_at ? fD(u.last_login_at) : 'Jamais'}</td>
+              <td><span className={`badge ${u.two_fa_enabled ? 'b-green' : 'b-gray'}`}>{u.two_fa_enabled ? '✓ Actif' : 'Inactif'}</span></td>
+              <td><StatusBadge status={u.is_active ? 'active' : 'suspended'} /></td>
+            </tr>
+          );
+        })}</tbody>
+      </table></div></div>
+    </div>
+  );
+};
+export default UsersPage;
