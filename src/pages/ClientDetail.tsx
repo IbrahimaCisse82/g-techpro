@@ -1,19 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { MOCK, type User, type Client } from '@/data/mock';
+import { supabase } from '@/integrations/supabase/client';
+import type { AppUser } from '@/hooks/useAuth';
 import { fC, fD } from '@/lib/formatters';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 
-interface Props { client: Client; user: User; onBack: () => void; }
+interface Props { client: any; user: AppUser; onBack: () => void; }
 
 const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
-  const [interventions, setInterventions] = useState<typeof MOCK.interventions>([]);
-  const [documents, setDocuments] = useState<typeof MOCK.documents>([]);
+  const [interventions, setInterventions] = useState<any[]>([]);
+  const [documents, setDocuments] = useState<any[]>([]);
   const [tab, setTab] = useState('interventions');
 
   useEffect(() => {
-    setInterventions(MOCK.interventions.filter(i => i.client_id === client.id));
-    setDocuments(MOCK.documents.filter(d => d.client_id === client.id));
+    supabase.from('interventions').select('*').eq('client_id', client.id).order('scheduled_at', { ascending: false }).then(({ data }) => setInterventions(data || []));
+    supabase.from('documents').select('*').eq('client_id', client.id).order('issue_date', { ascending: false }).then(({ data }) => setDocuments(data || []));
   }, [client.id]);
 
   const totalCA = documents.filter(d => d.payment_status === 'paye').reduce((s, d) => s + (d.total || 0), 0);
@@ -51,26 +52,10 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
       </div>
 
       <div className="g4-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14, marginBottom: 18 }}>
-        <div className="metric-card">
-          <div className="metric-icon" style={{ background: 'rgba(16,185,129,.12)' }}><Ico n="finance" size={18} col="hsl(var(--success))" /></div>
-          <div className="metric-label">CA Encaissé</div>
-          <div className="metric-value" style={{ fontSize: 18, color: 'hsl(var(--success))' }}>{fC(totalCA)}</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-icon" style={{ background: 'rgba(245,158,11,.12)' }}><Ico n="clock" size={18} col="hsl(var(--warning))" /></div>
-          <div className="metric-label">En attente</div>
-          <div className="metric-value" style={{ fontSize: 18, color: 'hsl(var(--warning))' }}>{fC(totalPending)}</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-icon" style={{ background: 'rgba(79,142,247,.12)' }}><Ico n="interventions" size={18} col="hsl(var(--primary))" /></div>
-          <div className="metric-label">Interventions</div>
-          <div className="metric-value">{interventions.length}</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-icon" style={{ background: 'rgba(99,102,241,.12)' }}><Ico n="documents" size={18} col="hsl(var(--accent))" /></div>
-          <div className="metric-label">Documents</div>
-          <div className="metric-value">{documents.length}</div>
-        </div>
+        <div className="metric-card"><div className="metric-icon" style={{ background: 'rgba(16,185,129,.12)' }}><Ico n="finance" size={18} col="hsl(var(--success))" /></div><div className="metric-label">CA Encaissé</div><div className="metric-value" style={{ fontSize: 18, color: 'hsl(var(--success))' }}>{fC(totalCA)}</div></div>
+        <div className="metric-card"><div className="metric-icon" style={{ background: 'rgba(245,158,11,.12)' }}><Ico n="clock" size={18} col="hsl(var(--warning))" /></div><div className="metric-label">En attente</div><div className="metric-value" style={{ fontSize: 18, color: 'hsl(var(--warning))' }}>{fC(totalPending)}</div></div>
+        <div className="metric-card"><div className="metric-icon" style={{ background: 'rgba(79,142,247,.12)' }}><Ico n="interventions" size={18} col="hsl(var(--primary))" /></div><div className="metric-label">Interventions</div><div className="metric-value">{interventions.length}</div></div>
+        <div className="metric-card"><div className="metric-icon" style={{ background: 'rgba(99,102,241,.12)' }}><Ico n="documents" size={18} col="hsl(var(--accent))" /></div><div className="metric-label">Documents</div><div className="metric-value">{documents.length}</div></div>
       </div>
 
       <div style={{ display: 'flex', gap: 4, marginBottom: 14, borderBottom: '1px solid hsl(var(--border))' }}>
@@ -90,8 +75,7 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 600, fontSize: 13 }}>{i.title}</div>
                   <div style={{ display: 'flex', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
-                    <StatusBadge status={i.status} />
-                    <span className="tag">{i.type}</span>
+                    <StatusBadge status={i.status} /><span className="tag">{i.type}</span>
                   </div>
                 </div>
                 <div style={{ fontSize: 12, color: 'hsl(var(--text2))', whiteSpace: 'nowrap', flexShrink: 0 }}>{fD(i.scheduled_at)}</div>
@@ -103,20 +87,18 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
       {tab === 'documents' && (
         <div className="g-card">
           {documents.length === 0 ? <div style={{ padding: 24, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucun document</div>
-            : <div className="table-wrap">
-              <table>
-                <thead><tr>{['N°', 'Type', 'TTC', 'Statut paiement', 'Date'].map(c => <th key={c}>{c}</th>)}</tr></thead>
-                <tbody>{documents.map(d => (
-                  <tr key={d.id}>
-                    <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--primary))' }}>{d.number}</td>
-                    <td><StatusBadge status={d.type} /></td>
-                    <td style={{ fontWeight: 600 }}>{fC(d.total)}</td>
-                    <td><StatusBadge status={d.payment_status} /></td>
-                    <td style={{ fontSize: 12, color: 'hsl(var(--text2))' }}>{fD(d.issue_date)}</td>
-                  </tr>
-                ))}</tbody>
-              </table>
-            </div>}
+            : <div className="table-wrap"><table>
+              <thead><tr>{['N°', 'Type', 'TTC', 'Statut paiement', 'Date'].map(c => <th key={c}>{c}</th>)}</tr></thead>
+              <tbody>{documents.map(d => (
+                <tr key={d.id}>
+                  <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--primary))' }}>{d.number}</td>
+                  <td><StatusBadge status={d.type} /></td>
+                  <td style={{ fontWeight: 600 }}>{fC(d.total)}</td>
+                  <td><StatusBadge status={d.payment_status} /></td>
+                  <td style={{ fontSize: 12, color: 'hsl(var(--text2))' }}>{fD(d.issue_date)}</td>
+                </tr>
+              ))}</tbody>
+            </table></div>}
         </div>
       )}
 

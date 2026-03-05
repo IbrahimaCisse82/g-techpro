@@ -1,28 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { MOCK, type User } from '@/data/mock';
+import { supabase } from '@/integrations/supabase/client';
+import type { AppUser } from '@/hooks/useAuth';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
 import { fDT } from '@/lib/formatters';
 
-interface Props { user: User; }
+interface Props { user: AppUser; }
 
 const statusColors: Record<string, string> = { planifiee: 'rgba(79,142,247,.7)', en_cours: 'rgba(245,158,11,.7)', terminee: 'rgba(16,185,129,.7)', annulee: 'rgba(122,133,160,.5)' };
 const DAY_NAMES = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
 const CalendarPage: React.FC<Props> = ({ user }) => {
-  const [interventions, setInterventions] = useState<typeof MOCK.interventions>([]);
+  const [interventions, setInterventions] = useState<any[]>([]);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState<typeof MOCK.interventions[0] | null>(null);
-  const CID = user.company_id;
+  const [selected, setSelected] = useState<any | null>(null);
 
   useEffect(() => {
-    const mockInts = MOCK.interventions.filter(i => i.company_id === CID && (user.role !== 'technicien' || i.assigned_to === user.id));
-    setInterventions(mockInts);
-    setLoading(false);
-  }, [currentDate, CID, user.role, user.id]);
+    const load = async () => {
+      let query = supabase.from('interventions').select('*, clients(raison_sociale)').order('scheduled_at');
+      if (user.role === 'technicien') query = query.eq('assigned_to', user.user_id);
+      const { data } = await query;
+      setInterventions(data || []);
+      setLoading(false);
+    };
+    load();
+  }, [currentDate, user.role, user.user_id]);
 
   const y = currentDate.getFullYear(), m = currentDate.getMonth();
   const today = new Date();

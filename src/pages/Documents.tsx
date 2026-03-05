@@ -1,29 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { MOCK, type User, pushNotif } from '@/data/mock';
+import { supabase } from '@/integrations/supabase/client';
+import type { AppUser } from '@/hooks/useAuth';
 import { fC, fD } from '@/lib/formatters';
 import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
 
-interface Props { user: User; }
+interface Props { user: AppUser; }
 
 const DocumentsPage: React.FC<Props> = ({ user }) => {
-  const [items, setItems] = useState<typeof MOCK.documents>([]);
+  const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [createModal, setCreateModal] = useState(false);
   const [typeFilter, setTypeFilter] = useState('all');
   const [payFilter, setPayFilter] = useState('all');
-  const [clients, setClients] = useState<typeof MOCK.clients>([]);
-  const [form, setForm] = useState({ type: 'devis', client_id: '', issue_date: '', tax_rate: 18, discount_amount: 0, notes: '', line_items: [{ description: '', quantity: 1, unit: 'u', unit_price: 0 }] });
-  const CID = user.company_id;
+  const [clients, setClients] = useState<any[]>([]);
+  const [form, setForm] = useState({ type: 'devis' as any, client_id: '', issue_date: '', tax_rate: 18, discount_amount: 0, notes: '', line_items: [{ description: '', quantity: 1, unit: 'u', unit_price: 0 }] });
   const canCreate = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
 
-  useEffect(() => {
-    setItems(MOCK.documents.filter(d => d.company_id === CID));
-    setClients(MOCK.clients.filter(c => c.company_id === CID));
+  const load = async () => {
+    const { data } = await supabase.from('documents').select('*, clients(raison_sociale)').order('created_at', { ascending: false });
+    setItems(data || []);
+    const { data: cl } = await supabase.from('clients').select('id, raison_sociale');
+    setClients(cl || []);
     setLoading(false);
-  }, [CID]);
+  };
+
+  useEffect(() => { load(); }, []);
 
   const subtotal = form.line_items.reduce((s, l) => s + (Number(l.quantity || 0) * Number(l.unit_price || 0)), 0);
   const taxAmount = Math.round((subtotal - Number(form.discount_amount || 0)) * Number(form.tax_rate || 0) / 100);
@@ -35,14 +39,27 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
 
   const nextNum = () => (form.type === 'devis' ? 'DEV' : 'FAC') + '-' + new Date().getFullYear() + '-' + String(items.length + 1).padStart(3, '0');
 
-  const save = () => {
+  const save = async () => {
     if (!form.client_id || form.line_items.every(l => !l.description)) { toast.error('Client et au moins une ligne requise'); return; }
-    const doc = { ...form, company_id: CID!, number: nextNum(), subtotal, tax_amount: taxAmount, total, status: 'brouillon', payment_status: 'en_attente', id: 'd_' + Date.now(), clients: { raison_sociale: clients.find(c => c.id === form.client_id)?.raison_sociale || '' } } as any;
-    MOCK.documents.push(doc);
-    pushNotif(CID!, null, 'financier', 'Nouveau document', (form.type === 'devis' ? 'Devis' : 'Facture') + ' créé');
+    const docNum = nextNum();
+    const { data: doc, error } = await supabase.from('documents').insert({
+      company_id: user.company_id!, number: docNum, type: form.type,
+      client_id: form.client_id, subtotal, tax_rate: form.tax_rate,
+      tax_amount: taxAmount, total, discount_amount: form.discount_amount,
+      notes: form.notes, issue_date: form.issue_date || new Date().toISOString().slice(0, 10),
+    }).select().single();
+
+    if (error || !doc) { toast.error('Erreur: ' + (error?.message || '')); return; }
+
+    // Insert line items
+    const lineInserts = form.line_items.filter(l => l.description).map(l => ({
+      document_id: doc.id, description: l.description, quantity: l.quantity, unit: l.unit, unit_price: l.unit_price
+    }));
+    if (lineInserts.length > 0) await supabase.from('line_items').insert(lineInserts);
+
     toast.success('Document créé'); setCreateModal(false);
     setForm({ type: 'devis', client_id: '', issue_date: '', tax_rate: 18, discount_amount: 0, notes: '', line_items: [{ description: '', quantity: 1, unit: 'u', unit_price: 0 }] });
-    setItems(MOCK.documents.filter(d => d.company_id === CID));
+    load();
   };
 
   const filtered = items.filter(d => {
@@ -76,21 +93,19 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
             </button>
           ))}
         </div>
-        <div className="table-wrap">
-          <table>
-            <thead><tr>{['N°', 'Type', 'Client', 'TTC', 'Paiement', 'Date'].map(c => <th key={c}>{c}</th>)}</tr></thead>
-            <tbody>{filtered.map(d => (
-              <tr key={d.id}>
-                <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--primary))', whiteSpace: 'nowrap' }}>{d.number}</td>
-                <td><StatusBadge status={d.type} /></td>
-                <td>{d.clients?.raison_sociale || '—'}</td>
-                <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{fC(d.total)}</td>
-                <td><StatusBadge status={d.payment_status} /></td>
-                <td style={{ color: 'hsl(var(--text2))', fontSize: 12, whiteSpace: 'nowrap' }}>{fD(d.issue_date)}</td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
+        <div className="table-wrap"><table>
+          <thead><tr>{['N°', 'Type', 'Client', 'TTC', 'Paiement', 'Date'].map(c => <th key={c}>{c}</th>)}</tr></thead>
+          <tbody>{filtered.map(d => (
+            <tr key={d.id}>
+              <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--primary))', whiteSpace: 'nowrap' }}>{d.number}</td>
+              <td><StatusBadge status={d.type} /></td>
+              <td>{d.clients?.raison_sociale || '—'}</td>
+              <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{fC(d.total)}</td>
+              <td><StatusBadge status={d.payment_status} /></td>
+              <td style={{ color: 'hsl(var(--text2))', fontSize: 12, whiteSpace: 'nowrap' }}>{fD(d.issue_date)}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
       </div>
 
       {createModal && (
