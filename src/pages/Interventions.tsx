@@ -47,7 +47,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
 
   useEffect(() => { load(); }, [load]);
 
-  const changeStatus = async (item: any, newStatus: string) => {
+  const changeStatus = async (item: any, newStatus: 'planifiee' | 'en_cours' | 'terminee' | 'annulee') => {
     await supabase.from('interventions').update({ status: newStatus }).eq('id', item.id);
     setItems(p => p.map(i => i.id === item.id ? { ...i, status: newStatus } : i));
     if (detailModal?.id === item.id) setDetailModal((p: any) => p ? { ...p, status: newStatus } : null);
