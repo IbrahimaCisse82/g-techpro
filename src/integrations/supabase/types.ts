@@ -14,16 +14,478 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      clients: {
+        Row: {
+          category: string
+          city: string
+          company_id: string
+          created_at: string
+          email: string
+          id: string
+          is_active: boolean
+          phone: string
+          postal_code: string
+          raison_sociale: string
+          score_rentabilite: number
+          siret: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          city?: string
+          company_id: string
+          created_at?: string
+          email?: string
+          id?: string
+          is_active?: boolean
+          phone?: string
+          postal_code?: string
+          raison_sociale: string
+          score_rentabilite?: number
+          siret?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          city?: string
+          company_id?: string
+          created_at?: string
+          email?: string
+          id?: string
+          is_active?: boolean
+          phone?: string
+          postal_code?: string
+          raison_sociale?: string
+          score_rentabilite?: number
+          siret?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clients_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      companies: {
+        Row: {
+          client_count: number
+          contact_email: string | null
+          contact_phone: string | null
+          created_at: string
+          id: string
+          licence_expires_at: string | null
+          monthly_revenue: number
+          name: string
+          plan: string
+          status: string
+          updated_at: string
+          user_count: number
+        }
+        Insert: {
+          client_count?: number
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          licence_expires_at?: string | null
+          monthly_revenue?: number
+          name: string
+          plan?: string
+          status?: string
+          updated_at?: string
+          user_count?: number
+        }
+        Update: {
+          client_count?: number
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          licence_expires_at?: string | null
+          monthly_revenue?: number
+          name?: string
+          plan?: string
+          status?: string
+          updated_at?: string
+          user_count?: number
+        }
+        Relationships: []
+      }
+      conversations: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      documents: {
+        Row: {
+          client_id: string
+          company_id: string
+          created_at: string
+          discount_amount: number
+          id: string
+          issue_date: string
+          notes: string | null
+          number: string
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          status: Database["public"]["Enums"]["document_status"]
+          subtotal: number
+          tax_amount: number
+          tax_rate: number
+          total: number
+          type: Database["public"]["Enums"]["document_type"]
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          company_id: string
+          created_at?: string
+          discount_amount?: number
+          id?: string
+          issue_date?: string
+          notes?: string | null
+          number: string
+          payment_status?: Database["public"]["Enums"]["payment_status"]
+          status?: Database["public"]["Enums"]["document_status"]
+          subtotal?: number
+          tax_amount?: number
+          tax_rate?: number
+          total?: number
+          type?: Database["public"]["Enums"]["document_type"]
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          company_id?: string
+          created_at?: string
+          discount_amount?: number
+          id?: string
+          issue_date?: string
+          notes?: string | null
+          number?: string
+          payment_status?: Database["public"]["Enums"]["payment_status"]
+          status?: Database["public"]["Enums"]["document_status"]
+          subtotal?: number
+          tax_amount?: number
+          tax_rate?: number
+          total?: number
+          type?: Database["public"]["Enums"]["document_type"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interventions: {
+        Row: {
+          assigned_to: string | null
+          client_id: string
+          company_id: string
+          completed_at: string | null
+          created_at: string
+          description: string
+          id: string
+          priority: Database["public"]["Enums"]["intervention_priority"]
+          rapport_json: Json | null
+          scheduled_at: string | null
+          status: Database["public"]["Enums"]["intervention_status"]
+          title: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          client_id: string
+          company_id: string
+          completed_at?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          priority?: Database["public"]["Enums"]["intervention_priority"]
+          rapport_json?: Json | null
+          scheduled_at?: string | null
+          status?: Database["public"]["Enums"]["intervention_status"]
+          title: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          client_id?: string
+          company_id?: string
+          completed_at?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          priority?: Database["public"]["Enums"]["intervention_priority"]
+          rapport_json?: Json | null
+          scheduled_at?: string | null
+          status?: Database["public"]["Enums"]["intervention_status"]
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interventions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interventions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      line_items: {
+        Row: {
+          created_at: string
+          description: string
+          document_id: string
+          id: string
+          quantity: number
+          unit: string
+          unit_price: number
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          document_id: string
+          id?: string
+          quantity?: number
+          unit?: string
+          unit_price?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          document_id?: string
+          id?: string
+          quantity?: number
+          unit?: string
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "line_items_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          sender_id: string
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string
+          company_id: string
+          created_at: string
+          id: string
+          is_read: boolean
+          title: string
+          type: string
+          user_id: string | null
+        }
+        Insert: {
+          body?: string
+          company_id: string
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          title: string
+          type?: string
+          user_id?: string | null
+        }
+        Update: {
+          body?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          title?: string
+          type?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          is_active: boolean
+          last_login_at: string | null
+          last_name: string
+          two_fa_enabled: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          email: string
+          first_name?: string
+          id?: string
+          is_active?: boolean
+          last_login_at?: string | null
+          last_name?: string
+          two_fa_enabled?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: string
+          is_active?: boolean
+          last_login_at?: string | null
+          last_name?: string
+          two_fa_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_company_id: { Args: { _user_id: string }; Returns: string }
+      get_user_role: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "super_admin" | "admin_entreprise" | "technicien" | "assistant"
+      document_status: "brouillon" | "envoye" | "valide" | "annule"
+      document_type: "facture" | "devis" | "avoir"
+      intervention_priority: "normale" | "haute" | "urgente"
+      intervention_status: "planifiee" | "en_cours" | "terminee" | "annulee"
+      payment_status: "en_attente" | "paye" | "accepte" | "refuse" | "retard"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +612,13 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["super_admin", "admin_entreprise", "technicien", "assistant"],
+      document_status: ["brouillon", "envoye", "valide", "annule"],
+      document_type: ["facture", "devis", "avoir"],
+      intervention_priority: ["normale", "haute", "urgente"],
+      intervention_status: ["planifiee", "en_cours", "terminee", "annulee"],
+      payment_status: ["en_attente", "paye", "accepte", "refuse", "retard"],
+    },
   },
 } as const
