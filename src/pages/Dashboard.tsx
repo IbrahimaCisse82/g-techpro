@@ -5,61 +5,128 @@ import { fC, fDT, fD } from '@/lib/formatters';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, Legend,
+  AreaChart, Area, CartesianGrid,
+} from 'recharts';
 
 interface DashboardProps { user: AppUser; }
+
+const COLORS = {
+  primary: 'hsl(220 90% 64%)',
+  accent: 'hsl(239 84% 67%)',
+  success: 'hsl(158 84% 35%)',
+  warning: 'hsl(38 97% 50%)',
+  destructive: 'hsl(349 89% 60%)',
+  info: 'hsl(191 92% 36%)',
+};
+
+const PIE_COLORS = [COLORS.primary, COLORS.success, COLORS.warning, COLORS.destructive, COLORS.accent];
+
+const MONTH_NAMES = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div style={{ background: 'hsl(225 25% 8%)', border: '1px solid hsl(225 25% 17%)', borderRadius: 10, padding: '8px 12px', fontSize: 12 }}>
+      <div style={{ fontWeight: 700, marginBottom: 4, color: 'hsl(222 71% 93%)' }}>{label}</div>
+      {payload.map((p: any, i: number) => (
+        <div key={i} style={{ color: p.color, display: 'flex', gap: 8, justifyContent: 'space-between' }}>
+          <span>{p.name}</span>
+          <strong>{typeof p.value === 'number' && p.value > 1000 ? fC(p.value) : p.value}</strong>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 const Dashboard: React.FC<DashboardProps> = ({ user }) => {
   const [s, setS] = useState({ companies: 0, clients: 0, interventions: 0, revenue: 0, pending: 0, enCours: 0 });
   const [recent, setRecent] = useState<any[]>([]);
   const [companiesList, setCompaniesList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [monthlyData, setMonthlyData] = useState<any[]>([]);
+  const [intStatusData, setIntStatusData] = useState<any[]>([]);
+  const [docTypeData, setDocTypeData] = useState<any[]>([]);
   const isSuper = user.role === 'super_admin';
-  const CID = user.company_id;
 
   useEffect(() => {
     const load = async () => {
-      if (isSuper) {
-        const [{ count: compCount }, { count: clientCount }, { data: ints }, { data: docs }, { data: comps }] = await Promise.all([
-          supabase.from('companies').select('*', { count: 'exact', head: true }),
-          supabase.from('clients').select('*', { count: 'exact', head: true }),
-          supabase.from('interventions').select('*, clients(raison_sociale), profiles!interventions_assigned_to_fkey(first_name, last_name)').order('scheduled_at', { ascending: false }).limit(5),
-          supabase.from('documents').select('total, payment_status'),
-          supabase.from('companies').select('*'),
-        ]);
-        const revenue = docs?.filter(d => d.payment_status === 'paye').reduce((s, d) => s + (d.total || 0), 0) || 0;
-        const allInts = ints || [];
-        setS({
-          companies: compCount || 0, clients: clientCount || 0, interventions: allInts.length,
-          revenue, pending: allInts.filter(i => i.status === 'planifiee').length, enCours: allInts.filter(i => i.status === 'en_cours').length
-        });
-        setRecent(allInts);
-        setCompaniesList(comps || []);
-      } else {
-        const [{ data: myClients }, { data: myInts }, { data: myDocs }] = await Promise.all([
-          supabase.from('clients').select('id'),
-          supabase.from('interventions').select('*, clients(raison_sociale), profiles!interventions_assigned_to_fkey(first_name, last_name)')
-            .order('scheduled_at', { ascending: false })
-            .limit(5)
-            .then(res => {
-              if (user.role === 'technicien') {
-                return { data: res.data?.filter(i => i.assigned_to === user.user_id) || [] };
-              }
-              return res;
-            }),
-          supabase.from('documents').select('total, payment_status'),
-        ]);
-        const revenue = myDocs?.filter(d => d.payment_status === 'paye').reduce((s, d) => s + (d.total || 0), 0) || 0;
-        const allInts = myInts || [];
-        setS({
-          companies: 0, clients: myClients?.length || 0, interventions: allInts.length,
-          revenue, pending: allInts.filter(i => i.status === 'planifiee').length, enCours: allInts.filter(i => i.status === 'en_cours').length
-        });
-        setRecent(allInts);
+      // Fetch all data in parallel
+      const [
+        { count: compCount },
+        { data: allClients },
+        { data: allInts },
+        { data: allDocs },
+        { data: comps },
+      ] = await Promise.all([
+        supabase.from('companies').select('*', { count: 'exact', head: true }),
+        supabase.from('clients').select('id'),
+        supabase.from('interventions').select('*, clients(raison_sociale), profiles!interventions_assigned_to_fkey(first_name, last_name)').order('scheduled_at', { ascending: false }),
+        supabase.from('documents').select('*'),
+        isSuper ? supabase.from('companies').select('*') : Promise.resolve({ data: [] }),
+      ]);
+
+      const ints = (user.role === 'technicien'
+        ? (allInts || []).filter(i => i.assigned_to === user.user_id)
+        : allInts) || [];
+      const docs = allDocs || [];
+      const revenue = docs.filter(d => d.payment_status === 'paye').reduce((s, d) => s + (d.total || 0), 0);
+
+      setS({
+        companies: compCount || 0,
+        clients: allClients?.length || 0,
+        interventions: ints.length,
+        revenue,
+        pending: ints.filter(i => i.status === 'planifiee').length,
+        enCours: ints.filter(i => i.status === 'en_cours').length,
+      });
+      setRecent(ints.slice(0, 5));
+      setCompaniesList(comps || []);
+
+      // Monthly revenue chart (last 6 months)
+      const now = new Date();
+      const monthly: any[] = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const label = MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear();
+        const paid = docs.filter(doc => doc.payment_status === 'paye' && doc.issue_date?.startsWith(monthKey)).reduce((s, doc) => s + (doc.total || 0), 0);
+        const unpaid = docs.filter(doc => doc.payment_status !== 'paye' && doc.issue_date?.startsWith(monthKey)).reduce((s, doc) => s + (doc.total || 0), 0);
+        monthly.push({ name: MONTH_NAMES[d.getMonth()], Encaissé: paid, 'En attente': unpaid });
       }
+      setMonthlyData(monthly);
+
+      // Interventions by status
+      const statusMap: Record<string, { label: string; color: string }> = {
+        planifiee: { label: 'Planifiées', color: COLORS.primary },
+        en_cours: { label: 'En cours', color: COLORS.warning },
+        terminee: { label: 'Terminées', color: COLORS.success },
+        annulee: { label: 'Annulées', color: COLORS.destructive },
+      };
+      const statusCounts: Record<string, number> = {};
+      ints.forEach(i => { statusCounts[i.status] = (statusCounts[i.status] || 0) + 1; });
+      setIntStatusData(Object.entries(statusCounts).map(([k, v]) => ({
+        name: statusMap[k]?.label || k, value: v, color: statusMap[k]?.color || COLORS.info,
+      })));
+
+      // Documents by type
+      const typeMap: Record<string, { label: string; color: string }> = {
+        facture: { label: 'Factures', color: COLORS.primary },
+        devis: { label: 'Devis', color: COLORS.accent },
+        avoir: { label: 'Avoirs', color: COLORS.warning },
+      };
+      const typeCounts: Record<string, number> = {};
+      docs.forEach(d => { typeCounts[d.type] = (typeCounts[d.type] || 0) + 1; });
+      setDocTypeData(Object.entries(typeCounts).map(([k, v]) => ({
+        name: typeMap[k]?.label || k, value: v, color: typeMap[k]?.color || COLORS.info,
+      })));
+
       setLoading(false);
     };
     load();
-  }, [CID, isSuper, user.role, user.user_id]);
+  }, [isSuper, user.role, user.user_id]);
 
   if (loading) return <Loader />;
 
@@ -103,6 +170,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         </div>
       )}
 
+      {/* Metric Cards */}
       <div className="g4-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14, marginBottom: 18 }}>
         {METRICS.map(m => (
           <div key={m.label} className="metric-card">
@@ -113,9 +181,101 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         ))}
       </div>
 
+      {/* Charts Row */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 18 }}>
+        {/* Monthly Revenue Area Chart */}
+        <div className="g-card" style={{ padding: '16px 16px 8px' }}>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>CA mensuel</div>
+          <ResponsiveContainer width="100%" height={220}>
+            <AreaChart data={monthlyData}>
+              <defs>
+                <linearGradient id="gradEncaisse" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={COLORS.success} stopOpacity={0.3} />
+                  <stop offset="95%" stopColor={COLORS.success} stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="gradAttente" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={COLORS.warning} stopOpacity={0.3} />
+                  <stop offset="95%" stopColor={COLORS.warning} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(225 25% 12%)" />
+              <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 10, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} tickFormatter={v => v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v >= 1000 ? (v / 1000).toFixed(0) + 'K' : v} />
+              <Tooltip content={<CustomTooltip />} />
+              <Area type="monotone" dataKey="Encaissé" stroke={COLORS.success} fill="url(#gradEncaisse)" strokeWidth={2} />
+              <Area type="monotone" dataKey="En attente" stroke={COLORS.warning} fill="url(#gradAttente)" strokeWidth={2} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Interventions by Status Bar Chart */}
+        <div className="g-card" style={{ padding: '16px 16px 8px' }}>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>Interventions par statut</div>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={intStatusData} barCategoryGap="20%">
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(225 25% 12%)" />
+              <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} allowDecimals={false} />
+              <Tooltip content={<CustomTooltip />} />
+              <Bar dataKey="value" name="Nombre" radius={[6, 6, 0, 0]}>
+                {intStatusData.map((entry, i) => (
+                  <Cell key={i} fill={entry.color} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Second Charts Row + Recent */}
+      <div style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: 14, marginBottom: 18 }}>
+        {/* Document Type Pie Chart */}
+        <div className="g-card" style={{ padding: '16px 16px 8px' }}>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>Répartition documents</div>
+          {docTypeData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={220}>
+              <PieChart>
+                <Pie data={docTypeData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value" stroke="none">
+                  {docTypeData.map((entry, i) => (
+                    <Cell key={i} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip content={<CustomTooltip />} />
+                <Legend iconType="circle" iconSize={8} formatter={(v: string) => <span style={{ fontSize: 12, color: 'hsl(222 24% 51%)' }}>{v}</span>} />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucun document</div>
+          )}
+        </div>
+
+        {/* Recent Interventions */}
+        <div>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Interventions récentes</div>
+          <div className="g-card">
+            {recent.length === 0 ? (
+              <div style={{ padding: 24, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucune intervention</div>
+            ) : recent.map(i => (
+              <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid hsl(var(--border))' }}>
+                <div style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: i.status === 'en_cours' ? 'hsl(var(--warning))' : i.status === 'terminee' ? 'hsl(var(--success))' : 'hsl(var(--primary))' }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{i.title}</div>
+                  <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginTop: 1 }}>{i.clients?.raison_sociale || '—'}</div>
+                </div>
+                <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                  <StatusBadge status={i.status} />
+                  <div style={{ fontSize: 11, color: 'hsl(var(--text3))', marginTop: 3 }}>{fDT(i.scheduled_at)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Companies table (super admin only) */}
       {isSuper && companiesList.length > 0 && (
         <div style={{ marginBottom: 18 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>Entreprises sur la plateforme</div>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Entreprises sur la plateforme</div>
           <div className="g-card"><div className="table-wrap"><table>
             <thead><tr>{['Entreprise', 'Plan', 'Clients', 'Utilisateurs', 'CA Mensuel', 'Licence', 'Statut'].map(c => <th key={c}>{c}</th>)}</tr></thead>
             <tbody>{companiesList.map(co => (
@@ -131,38 +291,6 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
           </table></div></div>
         </div>
       )}
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, alignItems: 'start' }}>
-        <div>
-          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>Interventions récentes</div>
-          <div className="g-card">
-            {recent.length === 0 ? <div style={{ padding: 24, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucune intervention</div>
-              : recent.map(i => (
-                <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid hsl(var(--border))', cursor: 'pointer' }}>
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: i.status === 'en_cours' ? 'hsl(var(--warning))' : i.status === 'terminee' ? 'hsl(var(--success))' : 'hsl(var(--primary))' }} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{i.title}</div>
-                    <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginTop: 1 }}>{i.clients?.raison_sociale || '—'}</div>
-                  </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <StatusBadge status={i.status} />
-                    <div style={{ fontSize: 11, color: 'hsl(var(--text3))', marginTop: 3 }}>{fDT(i.scheduled_at)}</div>
-                  </div>
-                </div>
-              ))}
-          </div>
-        </div>
-        <div>
-          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>Résumé financier</div>
-          <div className="g-card" style={{ padding: 20 }}>
-            <div style={{ fontSize: 13, color: 'hsl(var(--text2))' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>CA encaissé <strong style={{ color: 'hsl(var(--success))' }}>{fC(s.revenue)}</strong></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>Interventions planifiées <strong>{s.pending}</strong></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>Interventions en cours <strong style={{ color: 'hsl(var(--warning))' }}>{s.enCours}</strong></div>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 };
