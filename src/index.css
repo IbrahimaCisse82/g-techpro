@@ -739,9 +739,15 @@
   }
 }
 
+/* ─── Dashboard Layout ─── */
+.dash-metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 18px; }
+.dash-charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+.dash-charts-row2 { display: grid; grid-template-columns: 340px 1fr; gap: 14px; margin-bottom: 18px; }
+
 /* ─── RESPONSIVE ─── */
 @media (max-width: 1100px) {
-  .g4-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .g4-grid, .dash-metrics { grid-template-columns: repeat(2, 1fr) !important; }
+  .dash-charts-row2 { grid-template-columns: 1fr !important; }
 }
 @media (max-width: 700px) {
   .sidebar { display: none !important; }
@@ -758,8 +764,10 @@
   }
   .overlay { align-items: flex-end; padding: 0; }
   .msg-sidebar { display: none; }
+  .dash-charts-row { grid-template-columns: 1fr !important; }
+  .dash-charts-row2 { grid-template-columns: 1fr !important; }
 }
 @media (max-width: 580px) {
-  .g4-grid, .g3-grid, .g2-grid { grid-template-columns: 1fr !important; }
+  .g4-grid, .g3-grid, .g2-grid, .dash-metrics { grid-template-columns: 1fr !important; }
   .login-card { padding: 24px 18px; }
 }

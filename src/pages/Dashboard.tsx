@@ -171,7 +171,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
       )}
 
       {/* Metric Cards */}
-      <div className="g4-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14, marginBottom: 18 }}>
+      <div className="dash-metrics">
         {METRICS.map(m => (
           <div key={m.label} className="metric-card">
             <div className="metric-icon" style={{ background: m.bg }}><Ico n={m.icon} size={18} col={m.color} /></div>
@@ -182,7 +182,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
       </div>
 
       {/* Charts Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 18 }}>
+      <div className="dash-charts-row">
         {/* Monthly Revenue Area Chart */}
         <div className="g-card" style={{ padding: '16px 16px 8px' }}>
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>CA mensuel</div>
@@ -228,7 +228,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
       </div>
 
       {/* Second Charts Row + Recent */}
-      <div style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: 14, marginBottom: 18 }}>
+      <div className="dash-charts-row2">
         {/* Document Type Pie Chart */}
         <div className="g-card" style={{ padding: '16px 16px 8px' }}>
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>Répartition documents</div>
