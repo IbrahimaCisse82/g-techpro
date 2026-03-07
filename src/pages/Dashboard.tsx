@@ -171,7 +171,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
       )}
 
       {/* Metric Cards */}
-      <div className="g4-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14, marginBottom: 18 }}>
+      <div className="dash-metrics">
         {METRICS.map(m => (
           <div key={m.label} className="metric-card">
             <div className="metric-icon" style={{ background: m.bg }}><Ico n={m.icon} size={18} col={m.color} /></div>
