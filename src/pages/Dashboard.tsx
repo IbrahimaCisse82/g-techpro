@@ -182,7 +182,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
       </div>
 
       {/* Charts Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 18 }}>
+      <div className="dash-charts-row">
         {/* Monthly Revenue Area Chart */}
         <div className="g-card" style={{ padding: '16px 16px 8px' }}>
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>CA mensuel</div>
