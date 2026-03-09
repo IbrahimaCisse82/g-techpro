@@ -214,19 +214,18 @@ const AppContent: React.FC = () => {
         </aside>
 
         {/* Main */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'hsl(var(--background))', minWidth: 0 }}>
-          <header style={{ height: 58, flexShrink: 0, background: 'rgba(12,14,20,.95)', borderBottom: '1px solid hsl(var(--border))', display: 'flex', alignItems: 'center', padding: '0 20px', gap: 10, backdropFilter: 'blur(20px)', position: 'relative', zIndex: 10 }}>
-            <div style={{ fontSize: 17, fontWeight: 800, flex: 1, letterSpacing: '-.4px', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pageTitle}</div>
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }} ref={searchRef}>
-              <div style={{ display: 'flex', alignItems: 'center', background: 'hsl(var(--surface2))', border: '1px solid hsl(var(--border2))', borderRadius: 11, padding: '0 11px', gap: 7, width: 230 }}>
+        <div className="main-area">
+          <header className="top-header">
+            <div className="top-header-title">{pageTitle}</div>
+            <div className="search-wrap" ref={searchRef}>
+              <div className="search-box">
                 <Ico n="search" size={13} col="hsl(var(--text3))" />
-                <input placeholder="Rechercher..." value={searchQ} onChange={e => setSearchQ(e.target.value)} onFocus={() => searchResults.length > 0 && setSearchOpen(true)} onKeyDown={e => e.key === 'Escape' && (setSearchOpen(false), setSearchQ(''))}
-                  style={{ background: 'none', border: 'none', color: 'hsl(var(--text))', fontFamily: "'Inter',sans-serif", fontSize: 13, outline: 'none', padding: '7px 0', flex: 1, minWidth: 0 }} />
+                <input className="search-input" placeholder="Rechercher..." value={searchQ} onChange={e => setSearchQ(e.target.value)} onFocus={() => searchResults.length > 0 && setSearchOpen(true)} onKeyDown={e => e.key === 'Escape' && (setSearchOpen(false), setSearchQ(''))} />
               </div>
               {searchOpen && searchResults.length > 0 && (
-                <div style={{ position: 'absolute', top: 'calc(100% + 8px)', left: 0, width: 400, background: 'hsl(var(--surface))', border: '1px solid hsl(var(--border2))', borderRadius: 18, boxShadow: 'var(--shadow2)', zIndex: 1000, maxHeight: 420, overflowY: 'auto' }}>
+                <div className="search-results">
                   {searchResults.map((r, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '10px 14px', cursor: 'pointer', transition: 'background .1s' }} onClick={() => { navTo(r.page); setSearchOpen(false); setSearchQ(''); toast.success(r.type + ' trouvé : ' + r.label); }}>
+                    <div key={i} className="search-result-item" onClick={() => { navTo(r.page); setSearchOpen(false); setSearchQ(''); toast.success(r.type + ' trouvé : ' + r.label); }}>
                       <div style={{ width: 34, height: 34, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, background: 'hsl(var(--surface3))' }}>{r.icon}</div>
                       <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 13, fontWeight: 600 }}>{r.label}</div>{r.sub && <div style={{ fontSize: 11, color: 'hsl(var(--text2))', marginTop: 1 }}>{r.sub}</div>}</div>
                       <span style={{ fontSize: 10, color: 'hsl(var(--text3))', background: 'hsl(var(--surface3))', padding: '2px 8px', borderRadius: 6, whiteSpace: 'nowrap' }}>{r.type}</span>
@@ -240,7 +239,7 @@ const AppContent: React.FC = () => {
               {unreadCount > 0 && <span style={{ position: 'absolute', top: 5, right: 5, width: 8, height: 8, background: 'hsl(var(--destructive))', borderRadius: '50%', border: '2px solid hsl(var(--surface))' }} />}
             </button>
           </header>
-          <main className="content-area" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: 22 }}>
+          <main className="content-area">
             {renderPage()}
           </main>
         </div>
