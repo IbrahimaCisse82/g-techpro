@@ -7,7 +7,7 @@ import Ico from '@/components/Ico';
 
 type ConversationRow = Tables<'conversations'>;
 type MessageRow = Tables<'messages'> & {
-  profiles: { first_name: string; last_name: string } | null;
+  profiles?: { first_name: string; last_name: string } | null;
 };
 
 const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
