@@ -35,7 +35,8 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
       if (error) { toast.error('Erreur: ' + error.message); return; }
       toast.success('Client mis à jour ✅');
     } else {
-      const { error } = await supabase.from('clients').insert({ ...form, company_id: user.company_id! });
+      if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
+      const { error } = await supabase.from('clients').insert({ ...form, company_id: user.company_id });
       if (error) { toast.error('Erreur: ' + error.message); return; }
       toast.success('Client créé');
     }

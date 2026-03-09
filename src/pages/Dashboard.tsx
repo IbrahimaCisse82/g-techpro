@@ -63,7 +63,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
       ] = await Promise.all([
         supabase.from('companies').select('*', { count: 'exact', head: true }),
         supabase.from('clients').select('id'),
-        supabase.from('interventions').select('*, clients(raison_sociale), profiles!interventions_assigned_to_fkey(first_name, last_name)').order('scheduled_at', { ascending: false }),
+        supabase.from('interventions').select('*, clients(raison_sociale)').order('scheduled_at', { ascending: false }),
         supabase.from('documents').select('*'),
         isSuper ? supabase.from('companies').select('*') : Promise.resolve({ data: [] }),
       ]);

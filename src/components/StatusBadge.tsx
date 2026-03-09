@@ -16,8 +16,10 @@ const BADGE_MAP: Record<string, [string, string]> = {
   paye: ['b-green', 'Payé'],
   envoye: ['b-cyan', 'Envoyé'],
   brouillon: ['b-gray', 'Brouillon'],
+  valide: ['b-green', 'Validé'],
   accepte: ['b-green', 'Accepté'],
   refuse: ['b-red', 'Refusé'],
+  retard: ['b-red', 'En retard'],
   en_attente: ['b-yellow', 'En attente'],
 };
 

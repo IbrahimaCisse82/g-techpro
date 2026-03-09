@@ -41,9 +41,10 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
 
   const save = async () => {
     if (!form.client_id || form.line_items.every(l => !l.description)) { toast.error('Client et au moins une ligne requise'); return; }
+    if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
     const docNum = nextNum();
     const { data: doc, error } = await supabase.from('documents').insert({
-      company_id: user.company_id!, number: docNum, type: form.type,
+      company_id: user.company_id, number: docNum, type: form.type,
       client_id: form.client_id, subtotal, tax_rate: form.tax_rate,
       tax_amount: taxAmount, total, discount_amount: form.discount_amount,
       notes: form.notes, issue_date: form.issue_date || new Date().toISOString().slice(0, 10),
