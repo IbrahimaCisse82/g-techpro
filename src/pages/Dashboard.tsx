@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
+import type { Tables } from '@/integrations/supabase/types';
 import { fC, fDT, fD } from '@/lib/formatters';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
@@ -12,6 +13,12 @@ import {
 } from 'recharts';
 
 interface DashboardProps { user: AppUser; }
+
+type InterventionRow = Tables<'interventions'> & {
+  clients: { raison_sociale: string } | null;
+};
+type DocumentRow = Tables<'documents'>;
+type CompanyRow = Tables<'companies'>;
 
 const COLORS = {
   primary: 'hsl(220 90% 64%)',
@@ -41,19 +48,21 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   );
 };
 
+interface ChartEntry { name: string; [key: string]: string | number; }
+interface PieEntry { name: string; value: number; color: string; }
+
 const Dashboard: React.FC<DashboardProps> = ({ user }) => {
   const [s, setS] = useState({ companies: 0, clients: 0, interventions: 0, revenue: 0, pending: 0, enCours: 0 });
-  const [recent, setRecent] = useState<any[]>([]);
-  const [companiesList, setCompaniesList] = useState<any[]>([]);
+  const [recent, setRecent] = useState<InterventionRow[]>([]);
+  const [companiesList, setCompaniesList] = useState<CompanyRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [monthlyData, setMonthlyData] = useState<any[]>([]);
-  const [intStatusData, setIntStatusData] = useState<any[]>([]);
-  const [docTypeData, setDocTypeData] = useState<any[]>([]);
+  const [monthlyData, setMonthlyData] = useState<ChartEntry[]>([]);
+  const [intStatusData, setIntStatusData] = useState<PieEntry[]>([]);
+  const [docTypeData, setDocTypeData] = useState<PieEntry[]>([]);
   const isSuper = user.role === 'super_admin';
 
   useEffect(() => {
     const load = async () => {
-      // Fetch all data in parallel
       const [
         { count: compCount },
         { data: allClients },
@@ -65,13 +74,13 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         supabase.from('clients').select('id'),
         supabase.from('interventions').select('*, clients(raison_sociale)').order('scheduled_at', { ascending: false }),
         supabase.from('documents').select('*'),
-        isSuper ? supabase.from('companies').select('*') : Promise.resolve({ data: [] }),
+        isSuper ? supabase.from('companies').select('*') : Promise.resolve({ data: [] as CompanyRow[] }),
       ]);
 
-      const ints = (user.role === 'technicien'
+      const ints: InterventionRow[] = (user.role === 'technicien'
         ? (allInts || []).filter(i => i.assigned_to === user.user_id)
-        : allInts) || [];
-      const docs = allDocs || [];
+        : allInts) as InterventionRow[] || [];
+      const docs: DocumentRow[] = (allDocs || []) as DocumentRow[];
       const revenue = docs.filter(d => d.payment_status === 'paye').reduce((s, d) => s + (d.total || 0), 0);
 
       setS({
@@ -83,15 +92,14 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         enCours: ints.filter(i => i.status === 'en_cours').length,
       });
       setRecent(ints.slice(0, 5));
-      setCompaniesList(comps || []);
+      setCompaniesList((comps || []) as CompanyRow[]);
 
       // Monthly revenue chart (last 6 months)
       const now = new Date();
-      const monthly: any[] = [];
+      const monthly: ChartEntry[] = [];
       for (let i = 5; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
         const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const label = MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear();
         const paid = docs.filter(doc => doc.payment_status === 'paye' && doc.issue_date?.startsWith(monthKey)).reduce((s, doc) => s + (doc.total || 0), 0);
         const unpaid = docs.filter(doc => doc.payment_status !== 'paye' && doc.issue_date?.startsWith(monthKey)).reduce((s, doc) => s + (doc.total || 0), 0);
         monthly.push({ name: MONTH_NAMES[d.getMonth()], Encaissé: paid, 'En attente': unpaid });
@@ -284,8 +292,8 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
                 <td><span className={`badge ${co.plan === 'enterprise' ? 'b-purple' : co.plan === 'pro' ? 'b-blue' : 'b-gray'}`}>{co.plan}</span></td>
                 <td>{co.client_count}</td><td>{co.user_count}</td>
                 <td style={{ fontWeight: 600 }}>{fC(co.monthly_revenue)}</td>
-                <td style={{ fontSize: 12, color: new Date(co.licence_expires_at) < new Date(Date.now() + 30 * 86400000) ? 'hsl(var(--warning))' : 'hsl(var(--text2))' }}>{fD(co.licence_expires_at)}</td>
-                <td><StatusBadge status="active" /></td>
+                <td style={{ fontSize: 12, color: co.licence_expires_at && new Date(co.licence_expires_at) < new Date(Date.now() + 30 * 86400000) ? 'hsl(var(--warning))' : 'hsl(var(--text2))' }}>{fD(co.licence_expires_at)}</td>
+                <td><StatusBadge status={co.status || 'active'} /></td>
               </tr>
             ))}</tbody>
           </table></div></div>

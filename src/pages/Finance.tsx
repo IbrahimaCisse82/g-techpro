@@ -1,18 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
+import type { Tables } from '@/integrations/supabase/types';
 import { fC, fD } from '@/lib/formatters';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
 
+type DocumentRow = Tables<'documents'> & {
+  clients: { raison_sociale: string } | null;
+};
+
 const FinancePage: React.FC<{ user: AppUser }> = ({ user }) => {
-  const [docs, setDocs] = useState<any[]>([]);
+  const [docs, setDocs] = useState<DocumentRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     supabase.from('documents').select('*, clients(raison_sociale)').order('issue_date', { ascending: false }).then(({ data }) => {
-      setDocs(data || []);
+      setDocs((data || []) as DocumentRow[]);
       setLoading(false);
     });
   }, []);

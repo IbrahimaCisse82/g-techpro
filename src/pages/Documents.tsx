@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
+import type { Tables } from '@/integrations/supabase/types';
 import { fC, fD } from '@/lib/formatters';
 import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
@@ -9,19 +10,34 @@ import Loader from '@/components/Loader';
 
 interface Props { user: AppUser; }
 
+type DocumentRow = Tables<'documents'> & {
+  clients: { raison_sociale: string } | null;
+};
+
+interface LineItemForm {
+  description: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+}
+
 const DocumentsPage: React.FC<Props> = ({ user }) => {
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<DocumentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [createModal, setCreateModal] = useState(false);
   const [typeFilter, setTypeFilter] = useState('all');
   const [payFilter, setPayFilter] = useState('all');
-  const [clients, setClients] = useState<any[]>([]);
-  const [form, setForm] = useState({ type: 'devis' as any, client_id: '', issue_date: '', tax_rate: 18, discount_amount: 0, notes: '', line_items: [{ description: '', quantity: 1, unit: 'u', unit_price: 0 }] });
+  const [clients, setClients] = useState<{ id: string; raison_sociale: string }[]>([]);
+  const [form, setForm] = useState<{
+    type: string; client_id: string; issue_date: string;
+    tax_rate: number; discount_amount: number; notes: string;
+    line_items: LineItemForm[];
+  }>({ type: 'devis', client_id: '', issue_date: '', tax_rate: 18, discount_amount: 0, notes: '', line_items: [{ description: '', quantity: 1, unit: 'u', unit_price: 0 }] });
   const canCreate = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
 
   const load = async () => {
     const { data } = await supabase.from('documents').select('*, clients(raison_sociale)').order('created_at', { ascending: false });
-    setItems(data || []);
+    setItems((data || []) as DocumentRow[]);
     const { data: cl } = await supabase.from('clients').select('id, raison_sociale');
     setClients(cl || []);
     setLoading(false);
@@ -35,7 +51,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
 
   const addLine = () => setForm(p => ({ ...p, line_items: [...p.line_items, { description: '', quantity: 1, unit: 'u', unit_price: 0 }] }));
   const removeLine = (i: number) => setForm(p => ({ ...p, line_items: p.line_items.filter((_, idx) => idx !== i) }));
-  const updateLine = (i: number, k: string, v: any) => setForm(p => ({ ...p, line_items: p.line_items.map((l, idx) => idx === i ? { ...l, [k]: v } : l) }));
+  const updateLine = (i: number, k: keyof LineItemForm, v: string | number) => setForm(p => ({ ...p, line_items: p.line_items.map((l, idx) => idx === i ? { ...l, [k]: v } : l) }));
 
   const nextNum = () => (form.type === 'devis' ? 'DEV' : 'FAC') + '-' + new Date().getFullYear() + '-' + String(items.length + 1).padStart(3, '0');
 
@@ -44,7 +60,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
     const docNum = nextNum();
     const { data: doc, error } = await supabase.from('documents').insert({
-      company_id: user.company_id, number: docNum, type: form.type,
+      company_id: user.company_id, number: docNum, type: form.type as Tables<'documents'>['type'],
       client_id: form.client_id, subtotal, tax_rate: form.tax_rate,
       tax_amount: taxAmount, total, discount_amount: form.discount_amount,
       notes: form.notes, issue_date: form.issue_date || new Date().toISOString().slice(0, 10),
@@ -52,7 +68,6 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
 
     if (error || !doc) { toast.error('Erreur: ' + (error?.message || '')); return; }
 
-    // Insert line items
     const lineInserts = form.line_items.filter(l => l.description).map(l => ({
       document_id: doc.id, description: l.description, quantity: l.quantity, unit: l.unit, unit_price: l.unit_price
     }));

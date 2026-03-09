@@ -1,15 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
+import type { Tables } from '@/integrations/supabase/types';
 import { fC, fD } from '@/lib/formatters';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 
-interface Props { client: any; user: AppUser; onBack: () => void; }
+type ClientRow = Tables<'clients'>;
+type InterventionRow = Tables<'interventions'>;
+type DocumentRow = Tables<'documents'>;
+
+interface Props { client: ClientRow; user: AppUser; onBack: () => void; }
 
 const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
-  const [interventions, setInterventions] = useState<any[]>([]);
-  const [documents, setDocuments] = useState<any[]>([]);
+  const [interventions, setInterventions] = useState<InterventionRow[]>([]);
+  const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [tab, setTab] = useState('interventions');
 
   useEffect(() => {

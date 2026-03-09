@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
+import type { Tables } from '@/integrations/supabase/types';
 import { fDT } from '@/lib/formatters';
 import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
@@ -9,18 +10,40 @@ import Loader from '@/components/Loader';
 
 interface Props { user: AppUser; }
 
+type InterventionRow = Tables<'interventions'> & {
+  clients: { raison_sociale: string } | null;
+  profiles: { first_name: string; last_name: string } | null;
+};
+
+interface TechProfile {
+  user_id: string;
+  first_name: string;
+  last_name: string;
+}
+
+interface RapportData {
+  travaux_effectues: string;
+  pieces_changees: string;
+  observations: string;
+  duree_heures: number;
+  type_resolution: string;
+  satisfaction: number | null;
+  signature_client: boolean;
+  cloture_at?: string;
+}
+
 const InterventionsPage: React.FC<Props> = ({ user }) => {
-  const [items, setItems] = useState<any[]>([]);
-  const [clients, setClients] = useState<any[]>([]);
-  const [techs, setTechs] = useState<any[]>([]);
+  const [items, setItems] = useState<InterventionRow[]>([]);
+  const [clients, setClients] = useState<{ id: string; raison_sociale: string }[]>([]);
+  const [techs, setTechs] = useState<TechProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(false);
   const [filter, setFilter] = useState('all');
-  const [detailModal, setDetailModal] = useState<any | null>(null);
-  const [rapportModal, setRapportModal] = useState<any | null>(null);
+  const [detailModal, setDetailModal] = useState<InterventionRow | null>(null);
+  const [rapportModal, setRapportModal] = useState<InterventionRow | null>(null);
   const [rapportStep, setRapportStep] = useState(1);
-  const [rapport, setRapport] = useState({ travaux_effectues: '', pieces_changees: '', observations: '', duree_heures: 1, type_resolution: '', satisfaction: null as number | null, signature_client: false });
-  const [form, setForm] = useState({ title: '', type: 'Maintenance', priority: 'normale' as any, client_id: '', assigned_to: '', description: '', scheduled_at: '' });
+  const [rapport, setRapport] = useState<RapportData>({ travaux_effectues: '', pieces_changees: '', observations: '', duree_heures: 1, type_resolution: '', satisfaction: null, signature_client: false });
+  const [form, setForm] = useState({ title: '', type: 'Maintenance', priority: 'normale' as string, client_id: '', assigned_to: '', description: '', scheduled_at: '' });
   const canCreate = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
 
   const load = useCallback(async () => {
@@ -29,17 +52,16 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
       .order('scheduled_at', { ascending: false });
     if (user.role === 'technicien') query = query.eq('assigned_to', user.user_id);
     const { data } = await query;
-    setItems(data || []);
+    setItems((data || []) as InterventionRow[]);
 
     const { data: cl } = await supabase.from('clients').select('id, raison_sociale');
     setClients(cl || []);
 
     const { data: profiles } = await supabase.from('profiles').select('user_id, first_name, last_name')
       .then(async res => {
-        // Filter to technicians only
         const { data: roles } = await supabase.from('user_roles').select('user_id').eq('role', 'technicien');
         const techIds = new Set(roles?.map(r => r.user_id) || []);
-        return { data: res.data?.filter(p => techIds.has(p.user_id)) || [] };
+        return { data: (res.data?.filter(p => techIds.has(p.user_id)) || []) as TechProfile[] };
       });
     setTechs(profiles || []);
     setLoading(false);
@@ -47,24 +69,25 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
 
   useEffect(() => { load(); }, [load]);
 
-  const changeStatus = async (item: any, newStatus: 'planifiee' | 'en_cours' | 'terminee' | 'annulee') => {
+  const changeStatus = async (item: InterventionRow, newStatus: 'planifiee' | 'en_cours' | 'terminee' | 'annulee') => {
     await supabase.from('interventions').update({ status: newStatus }).eq('id', item.id);
     setItems(p => p.map(i => i.id === item.id ? { ...i, status: newStatus } : i));
-    if (detailModal?.id === item.id) setDetailModal((p: any) => p ? { ...p, status: newStatus } : null);
+    if (detailModal?.id === item.id) setDetailModal(p => p ? { ...p, status: newStatus } : null);
     toast.success('Statut mis à jour');
   };
 
-  const openRapport = (item: any) => {
+  const openRapport = (item: InterventionRow) => {
     setRapportModal({ ...item }); setRapportStep(1);
     setRapport({ travaux_effectues: '', pieces_changees: '', observations: '', duree_heures: 1, type_resolution: '', satisfaction: null, signature_client: false });
     setDetailModal(null);
   };
 
   const saveRapport = async () => {
+    if (!rapportModal) return;
     if (!rapport.travaux_effectues.trim()) { toast.error('Les travaux effectués sont obligatoires'); return; }
     const rapportData = { ...rapport, cloture_at: new Date().toISOString() };
-    await supabase.from('interventions').update({ status: 'terminee', rapport_json: rapportData }).eq('id', rapportModal.id);
-    setItems(p => p.map(i => i.id === rapportModal.id ? { ...i, status: 'terminee', rapport_json: rapportData } : i));
+    await supabase.from('interventions').update({ status: 'terminee', rapport_json: rapportData as unknown as Record<string, unknown> }).eq('id', rapportModal.id);
+    setItems(p => p.map(i => i.id === rapportModal.id ? { ...i, status: 'terminee' as const, rapport_json: rapportData as unknown as Tables<'interventions'>['rapport_json'] } : i));
     setRapportModal(null);
     toast.success('✅ Intervention clôturée avec succès !');
   };
@@ -73,7 +96,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
     if (!form.title || !form.client_id) { toast.error('Titre et client requis'); return; }
     if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
     const { error } = await supabase.from('interventions').insert({
-      title: form.title, type: form.type, priority: form.priority,
+      title: form.title, type: form.type, priority: form.priority as Tables<'interventions'>['priority'],
       client_id: form.client_id, assigned_to: form.assigned_to || null,
       description: form.description, scheduled_at: form.scheduled_at || null,
       company_id: user.company_id,
@@ -98,6 +121,8 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   const STEPS = ['Travaux', 'Matériaux', 'Signature'];
 
   if (loading) return <Loader />;
+
+  const rapportJson = detailModal?.rapport_json as RapportData | null;
 
   return (
     <div className="fade-up">
@@ -160,14 +185,14 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
               <div className="fin-kpi"><div className="fin-kpi-label">Type</div><div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>{detailModal.type}</div></div>
             </div>
             {detailModal.description && <div style={{ background: 'hsl(var(--surface2))', borderRadius: 10, padding: '12px 14px', marginBottom: 14, fontSize: 13, color: 'hsl(var(--text2))', lineHeight: 1.65, borderLeft: '3px solid hsl(var(--border3))' }}>{detailModal.description}</div>}
-            {detailModal.rapport_json && (
+            {rapportJson && (
               <div style={{ background: 'rgba(14,165,114,.08)', border: '1px solid rgba(14,165,114,.16)', borderRadius: 10, padding: '13px 15px', marginBottom: 14 }}>
                 <div style={{ fontSize: 11, fontWeight: 800, color: 'hsl(var(--success))', textTransform: 'uppercase', letterSpacing: '.7px', marginBottom: 8 }}>📋 Rapport de clôture</div>
-                <div style={{ fontSize: 13, color: 'hsl(var(--text2))', lineHeight: 1.6, marginBottom: 8 }}>{(detailModal.rapport_json as any).travaux_effectues}</div>
+                <div style={{ fontSize: 13, color: 'hsl(var(--text2))', lineHeight: 1.6, marginBottom: 8 }}>{rapportJson.travaux_effectues}</div>
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12, color: 'hsl(var(--text3))' }}>
-                  <span>⏱ {(detailModal.rapport_json as any).duree_heures}h</span>
-                  {(detailModal.rapport_json as any).satisfaction && <span style={{ color: 'hsl(var(--warning))' }}>★ {(detailModal.rapport_json as any).satisfaction}/5</span>}
-                  {(detailModal.rapport_json as any).signature_client && <span style={{ color: 'hsl(var(--success))' }}>✓ Signé par le client</span>}
+                  <span>⏱ {rapportJson.duree_heures}h</span>
+                  {rapportJson.satisfaction && <span style={{ color: 'hsl(var(--warning))' }}>★ {rapportJson.satisfaction}/5</span>}
+                  {rapportJson.signature_client && <span style={{ color: 'hsl(var(--success))' }}>✓ Signé par le client</span>}
                 </div>
               </div>
             )}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
+import type { Tables } from '@/integrations/supabase/types';
 import { fC, fD } from '@/lib/formatters';
 import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
@@ -10,13 +11,15 @@ import ClientDetailPage from './ClientDetail';
 
 interface Props { user: AppUser; }
 
+type ClientRow = Tables<'clients'>;
+
 const ClientsPage: React.FC<Props> = ({ user }) => {
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<ClientRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(false);
-  const [editClient, setEditClient] = useState<any | null>(null);
+  const [editClient, setEditClient] = useState<ClientRow | null>(null);
   const [search, setSearch] = useState('');
-  const [selectedClient, setSelectedClient] = useState<any | null>(null);
+  const [selectedClient, setSelectedClient] = useState<ClientRow | null>(null);
   const [form, setForm] = useState({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' });
   const canEdit = ['super_admin', 'admin_entreprise'].includes(user.role);
 
