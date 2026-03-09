@@ -30,10 +30,8 @@ const AppContent: React.FC = () => {
   const [searchQ, setSearchQ] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchResults, setSearchResults] = useState<any[]>([]);
-  const [moreOpen, setMoreOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  // Fetch notifications
   useEffect(() => {
     if (!user) return;
     const fetchNotifs = async () => {
@@ -50,7 +48,6 @@ const AppContent: React.FC = () => {
     fetchNotifs();
   }, [user]);
 
-  // Global search
   useEffect(() => {
     if (!searchQ.trim() || !user) { setSearchResults([]); setSearchOpen(false); return; }
     const q = searchQ.toLowerCase();
@@ -62,14 +59,12 @@ const AppContent: React.FC = () => {
         .ilike('raison_sociale', `%${q}%`)
         .limit(3);
       clients?.forEach(c => results.push({ icon: '🏢', label: c.raison_sociale, sub: c.city, type: 'Client', page: 'clients' }));
-
       const { data: ints } = await supabase
         .from('interventions')
         .select('id, title, clients(raison_sociale)')
         .ilike('title', `%${q}%`)
         .limit(2);
       ints?.forEach(i => results.push({ icon: '🔧', label: i.title, sub: (i as any).clients?.raison_sociale, type: 'Intervention', page: 'interventions' }));
-
       setSearchResults(results.slice(0, 8));
       setSearchOpen(results.length > 0);
     };
@@ -82,9 +77,9 @@ const AppContent: React.FC = () => {
     document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h);
   }, []);
 
-  const navTo = (pg: PageId) => { setPage(pg); setMoreOpen(false); };
+  const navTo = (pg: PageId) => setPage(pg);
 
-  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100dvh' }}><Loader /></div>;
+  if (loading) return <div className="flex items-center justify-center h-dvh"><Loader /></div>;
   if (!user) return <><LoginPage /><Toasts /></>;
 
   const isSuper = user.role === 'super_admin';
@@ -134,16 +129,6 @@ const AppContent: React.FC = () => {
     }
   };
 
-  const PRIORITY: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'clients', 'interventions'],
-    admin_entreprise: ['dashboard', 'interventions', 'clients', 'documents'],
-    assistant: ['dashboard', 'clients', 'interventions', 'messages'],
-    technicien: ['dashboard', 'interventions', 'calendar', 'messages'],
-  };
-  const pins = PRIORITY[user.role] || ['dashboard', 'interventions', 'calendar', 'messages'];
-  const BN_PINNED = pins.map(id => NAV.find(n => n.id === id)).filter(Boolean) as NavItem[];
-  const BN_EXTRA = NAV.filter(n => !pins.includes(n.id));
-
   const markAllRead = async () => {
     await supabase.from('notifications').update({ is_read: true }).eq('is_read', false);
     setNotifications(p => p.map(n => ({ ...n, is_read: true })));
@@ -170,133 +155,143 @@ const AppContent: React.FC = () => {
 
   return (
     <>
-      <div style={{ display: 'flex', height: '100dvh', overflow: 'hidden', position: 'relative' }}>
-        {/* Sidebar */}
-        <aside className={`sidebar${sidebarCollapsed ? ' collapsed' : ''}`}>
-          <div style={{ padding: '20px 16px 18px', borderBottom: '1px solid hsl(var(--border))', display: 'flex', alignItems: 'center', gap: 11, flexShrink: 0, minHeight: 66, position: 'relative' }}>
-            <div style={{ width: 36, height: 36, borderRadius: 11, background: 'var(--grad-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 17, boxShadow: '0 4px 14px rgba(79,142,247,.35)' }}>🔧</div>
-            <div style={{ overflow: 'hidden', whiteSpace: 'nowrap', transition: 'opacity .2s,width .25s', ...(sidebarCollapsed ? { opacity: 0, width: 0, pointerEvents: 'none' as const } : {}) }}>
-              <div style={{ fontSize: 17, fontWeight: 900, letterSpacing: '-.5px', background: 'var(--grad-primary)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>G-TechPro</div>
-              <div style={{ fontSize: 9.5, color: 'hsl(var(--text3))', fontWeight: 600, letterSpacing: '.7px', textTransform: 'uppercase', marginTop: 1 }}>Plateforme SaaS</div>
-            </div>
-            <div onClick={() => setSidebarCollapsed(p => !p)} style={{ position: 'absolute', right: -11, top: '50%', transform: 'translateY(-50%)', width: 22, height: 22, borderRadius: '50%', background: 'hsl(var(--surface3))', border: '1px solid hsl(var(--border3))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 10, color: 'hsl(var(--text2))' }}>
-              <Ico n={sidebarCollapsed ? 'chevronRight' : 'chevronLeft'} size={11} />
+      <div className="app-shell">
+        {/* ─── Sidebar ─── */}
+        <aside className={`app-sidebar${sidebarCollapsed ? ' collapsed' : ''}`}>
+          {/* Logo */}
+          <div className="sidebar-logo">
+            <div className="sidebar-logo-icon">🔧</div>
+            <div className={`sidebar-logo-text${sidebarCollapsed ? ' hidden' : ''}`}>
+              <div className="sidebar-logo-title">G-TechPro</div>
+              <div className="sidebar-logo-sub">Plateforme SaaS</div>
             </div>
           </div>
-          <nav style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '10px 0' }}>
+
+          {/* Toggle */}
+          <button
+            className="sidebar-toggle"
+            onClick={() => setSidebarCollapsed(p => !p)}
+            title={sidebarCollapsed ? 'Ouvrir le menu' : 'Réduire le menu'}
+          >
+            <Ico n={sidebarCollapsed ? 'chevronRight' : 'chevronLeft'} size={14} />
+          </button>
+
+          {/* Nav */}
+          <nav className="sidebar-nav">
             {secs.map(sec => (
-              <div key={sec}>
-                <div style={{ fontSize: 9, fontWeight: 800, color: 'hsl(var(--text3))', textTransform: 'uppercase', letterSpacing: '1.8px', padding: '14px 18px 5px', whiteSpace: 'nowrap', ...(sidebarCollapsed ? { opacity: 0, height: 0, padding: 0, overflow: 'hidden' } : {}) }}>{sec}</div>
+              <div key={sec} className="sidebar-section">
+                {!sidebarCollapsed && <div className="sidebar-section-label">{sec}</div>}
                 {NAV.filter(n => n.sec === sec).map(n => (
-                  <div key={n.id} onClick={() => navTo(n.id)} title={sidebarCollapsed ? n.label : undefined}
-                    style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', margin: '1px 8px', cursor: 'pointer', color: safePage === n.id ? '#fff' : 'hsl(var(--text2))', fontSize: 13, fontWeight: 500, position: 'relative', transition: 'all .15s', borderRadius: 10, userSelect: 'none', minHeight: 40, whiteSpace: 'nowrap', background: safePage === n.id ? 'rgba(79,142,247,.08)' : 'transparent' }}>
-                    {safePage === n.id && <div style={{ position: 'absolute', left: -8, top: '20%', bottom: '20%', width: 3, background: 'hsl(var(--primary))', borderRadius: '0 3px 3px 0' }} />}
-                    <div style={{ width: 32, height: 32, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, ...(safePage === n.id ? { background: 'var(--grad-primary)', boxShadow: '0 3px 10px rgba(79,142,247,.3)' } : {}) }}>
-                      <Ico n={n.icon} size={17} />
+                  <button
+                    key={n.id}
+                    onClick={() => navTo(n.id)}
+                    title={sidebarCollapsed ? n.label : undefined}
+                    className={`sidebar-item${safePage === n.id ? ' active' : ''}`}
+                  >
+                    {safePage === n.id && <div className="sidebar-item-indicator" />}
+                    <div className={`sidebar-item-icon${safePage === n.id ? ' active' : ''}`}>
+                      <Ico n={n.icon} size={18} />
                     </div>
-                    <span style={{ ...(sidebarCollapsed ? { opacity: 0, width: 0, pointerEvents: 'none' as const } : {}), overflow: 'hidden', transition: 'opacity .2s,width .25s' }}>{n.label}</span>
-                    {n.id === 'messages' && unreadCount > 0 && !sidebarCollapsed && <span style={{ marginLeft: 'auto', background: 'hsl(var(--destructive))', color: 'white', fontSize: 9.5, fontWeight: 700, padding: '2px 6px', borderRadius: 8, minWidth: 18, textAlign: 'center' }}>{unreadCount}</span>}
-                  </div>
+                    {!sidebarCollapsed && (
+                      <span className="sidebar-item-label">{n.label}</span>
+                    )}
+                    {n.id === 'messages' && unreadCount > 0 && !sidebarCollapsed && (
+                      <span className="sidebar-badge">{unreadCount}</span>
+                    )}
+                  </button>
                 ))}
               </div>
             ))}
           </nav>
-          <div style={{ padding: 10, borderTop: '1px solid hsl(var(--border))', flexShrink: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 10, cursor: 'pointer', minHeight: 52 }}>
-              <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'var(--grad-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800, color: 'white', flexShrink: 0 }}>{ini}</div>
-              <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', ...(sidebarCollapsed ? { opacity: 0, width: 0, pointerEvents: 'none' as const } : {}), transition: 'opacity .2s,width .25s' }}>
-                <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fn} {ln}</div>
-                <div style={{ fontSize: 11, color: 'hsl(var(--text2))', whiteSpace: 'nowrap' }}>{RL[user.role]}</div>
-              </div>
-              <button className="icon-btn" title="Déconnexion" onClick={() => { signOut(); toast.info('Déconnecté'); }}><Ico n="logout" size={14} /></button>
+
+          {/* User */}
+          <div className="sidebar-footer">
+            <div className="sidebar-user">
+              <div className="sidebar-user-avatar">{ini}</div>
+              {!sidebarCollapsed && (
+                <div className="sidebar-user-info">
+                  <div className="sidebar-user-name">{fn} {ln}</div>
+                  <div className="sidebar-user-role">{RL[user.role]}</div>
+                </div>
+              )}
+              <button
+                className="icon-btn"
+                title="Déconnexion"
+                onClick={() => { signOut(); toast.info('Déconnecté'); }}
+              >
+                <Ico n="logout" size={15} />
+              </button>
             </div>
           </div>
         </aside>
 
-        {/* Main */}
-        <div className="main-area">
-          <header className="top-header">
-            <div className="top-header-title">{pageTitle}</div>
-            <div className="search-wrap" ref={searchRef}>
-              <div className="search-box">
-                <Ico n="search" size={13} col="hsl(var(--text3))" />
-                <input className="search-input" placeholder="Rechercher..." value={searchQ} onChange={e => setSearchQ(e.target.value)} onFocus={() => searchResults.length > 0 && setSearchOpen(true)} onKeyDown={e => e.key === 'Escape' && (setSearchOpen(false), setSearchQ(''))} />
-              </div>
-              {searchOpen && searchResults.length > 0 && (
-                <div className="search-results">
-                  {searchResults.map((r, i) => (
-                    <div key={i} className="search-result-item" onClick={() => { navTo(r.page); setSearchOpen(false); setSearchQ(''); toast.success(r.type + ' trouvé : ' + r.label); }}>
-                      <div style={{ width: 34, height: 34, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, background: 'hsl(var(--surface3))' }}>{r.icon}</div>
-                      <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 13, fontWeight: 600 }}>{r.label}</div>{r.sub && <div style={{ fontSize: 11, color: 'hsl(var(--text2))', marginTop: 1 }}>{r.sub}</div>}</div>
-                      <span style={{ fontSize: 10, color: 'hsl(var(--text3))', background: 'hsl(var(--surface3))', padding: '2px 8px', borderRadius: 6, whiteSpace: 'nowrap' }}>{r.type}</span>
-                    </div>
-                  ))}
+        {/* ─── Main ─── */}
+        <div className="app-main">
+          <header className="app-header">
+            <h1 className="app-header-title">{pageTitle}</h1>
+            <div className="app-header-actions">
+              <div className="search-wrap" ref={searchRef}>
+                <div className="search-box">
+                  <Ico n="search" size={14} col="hsl(var(--text3))" />
+                  <input
+                    className="search-input"
+                    placeholder="Rechercher..."
+                    value={searchQ}
+                    onChange={e => setSearchQ(e.target.value)}
+                    onFocus={() => searchResults.length > 0 && setSearchOpen(true)}
+                    onKeyDown={e => e.key === 'Escape' && (setSearchOpen(false), setSearchQ(''))}
+                  />
+                  <kbd className="search-kbd">⌘K</kbd>
                 </div>
-              )}
+                {searchOpen && searchResults.length > 0 && (
+                  <div className="search-results">
+                    {searchResults.map((r, i) => (
+                      <div key={i} className="search-result-item" onClick={() => { navTo(r.page); setSearchOpen(false); setSearchQ(''); }}>
+                        <div className="search-result-icon">{r.icon}</div>
+                        <div className="search-result-text">
+                          <div className="search-result-label">{r.label}</div>
+                          {r.sub && <div className="search-result-sub">{r.sub}</div>}
+                        </div>
+                        <span className="search-result-type">{r.type}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button className="icon-btn notif-trigger" onClick={() => setNotifOpen(p => !p)}>
+                <Ico n="bell" size={19} />
+                {unreadCount > 0 && <span className="notif-dot" />}
+              </button>
             </div>
-            <button className="icon-btn" style={{ position: 'relative' }} onClick={() => setNotifOpen(p => !p)}>
-              <Ico n="bell" size={18} />
-              {unreadCount > 0 && <span style={{ position: 'absolute', top: 5, right: 5, width: 8, height: 8, background: 'hsl(var(--destructive))', borderRadius: '50%', border: '2px solid hsl(var(--surface))' }} />}
-            </button>
           </header>
-          <main className="content-area">
+
+          <main className="app-content">
             {renderPage()}
           </main>
         </div>
 
-        {/* Bottom Nav (mobile) */}
-        <nav className="bottom-nav">
-          {BN_PINNED.map(n => (
-            <button key={n.id} className={`bn-item${safePage === n.id ? ' active' : ''}`} onClick={() => navTo(n.id)}>
-              <div className="bn-item-icon"><Ico n={n.icon} size={23} />{n.id === 'messages' && unreadCount > 0 && <span className="bn-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>}</div>
-              <span className="bn-item-label">{n.label}</span>
-            </button>
-          ))}
-          {BN_EXTRA.length > 0 && (
-            <button className={`bn-item${moreOpen ? ' active' : ''}`} onClick={() => setMoreOpen(p => !p)}>
-              <div className="bn-item-icon"><Ico n="more" size={23} /></div>
-              <span className="bn-item-label">Plus</span>
-            </button>
-          )}
-        </nav>
-        {moreOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 108, background: 'rgba(0,0,0,.6)', backdropFilter: 'blur(6px)' }} onClick={() => setMoreOpen(false)} />}
-        <div className={`bn-drawer${moreOpen ? ' open' : ''}`}>
-          <div className="bn-drawer-handle" />
-          <div className="bn-drawer-grid">
-            {BN_EXTRA.map(n => (
-              <button key={n.id} className={`bn-drawer-item${safePage === n.id ? ' active' : ''}`} onClick={() => { navTo(n.id); setMoreOpen(false); }}>
-                <div className="bn-drawer-icon"><Ico n={n.icon} size={22} /></div>
-                <span className="bn-drawer-label">{n.label}</span>
-              </button>
-            ))}
-            <button className="bn-drawer-item" onClick={() => { signOut(); toast.info('Déconnecté'); }}>
-              <div className="bn-drawer-icon" style={{ background: 'rgba(244,63,94,.08)' }}><Ico n="logout" size={22} col="hsl(var(--destructive))" /></div>
-              <span className="bn-drawer-label" style={{ color: 'hsl(var(--destructive))' }}>Quitter</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Notification Panel */}
-        {notifOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 140 }} onClick={() => setNotifOpen(false)} />}
+        {/* ─── Notification Panel ─── */}
+        {notifOpen && <div className="notif-overlay" onClick={() => setNotifOpen(false)} />}
         <div className={`notif-panel${notifOpen ? ' open' : ''}`}>
           <div className="notif-panel-header">
             <div className="notif-panel-title">Notifications</div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={markAllRead}>Tout lire</button>
+            <div className="flex gap-2">
+              <button className="btn btn-ghost btn-sm" onClick={markAllRead}>Tout lire</button>
               <button className="icon-btn" onClick={() => setNotifOpen(false)}><Ico n="x" size={14} /></button>
             </div>
           </div>
-          <div style={{ flex: 1, overflowY: 'auto' }}>
-            {notifications.length === 0 ? <div style={{ padding: 24, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>🎉 Aucune notification</div>
+          <div className="notif-panel-body">
+            {notifications.length === 0
+              ? <div className="notif-empty">🎉 Aucune notification</div>
               : notifications.map(n => (
                 <div key={n.id} className={`notif-item${n.is_read ? '' : ' unread'}`} onClick={() => { if (!n.is_read) markRead(n.id); }}>
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: typeColors[n.type] || 'hsl(var(--text3))', flexShrink: 0, marginTop: 6 }} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div className="notif-item-dot" style={{ background: typeColors[n.type] || 'hsl(var(--text3))' }} />
+                  <div className="notif-item-content">
+                    <div className="notif-item-title">
                       <span>{typeIcons[n.type] || '📌'}</span>{n.title}
                     </div>
-                    <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginTop: 2, lineHeight: 1.4 }}>{n.body}</div>
-                    <div style={{ fontSize: 10, color: 'hsl(var(--text3))', marginTop: 4 }}>{fAgo(n.created_at)}</div>
+                    <div className="notif-item-body">{n.body}</div>
+                    <div className="notif-item-time">{fAgo(n.created_at)}</div>
                   </div>
                 </div>
               ))}
