@@ -50,7 +50,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
     let query = supabase.from('interventions')
       .select('*, clients(raison_sociale)')
       .order('scheduled_at', { ascending: false });
-    if (user.role === 'technicien') query = query.eq('assigned_to', user.user_id);
+    const { data } = await query;
     setItems((data as unknown as InterventionRow[]) || []);
 
     const { data: cl } = await supabase.from('clients').select('id, raison_sociale');
