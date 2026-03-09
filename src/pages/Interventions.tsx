@@ -124,7 +124,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
 
   if (loading) return <Loader />;
 
-  const rapportJson = detailModal?.rapport_json as RapportData | null;
+  const rapportJson = detailModal?.rapport_json as unknown as RapportData | null;
 
   return (
     <div className="fade-up">

@@ -48,9 +48,9 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
     if (!newMsg.trim() || !sel) return;
     const { data } = await supabase.from('messages').insert({
       conversation_id: sel.id, sender_id: ME, content: newMsg
-    }).select('*, profiles!messages_sender_id_fkey(first_name, last_name)').single();
+    }).select('*').single();
     if (data) {
-      setMsgs(p => [...p, data as MessageRow]);
+      setMsgs(p => [...p, data as unknown as MessageRow]);
       setLastMsgs(p => ({ ...p, [sel.id]: newMsg.slice(0, 42) }));
     }
     setNewMsg('');
