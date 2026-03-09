@@ -71,11 +71,12 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
 
   const save = async () => {
     if (!form.title || !form.client_id) { toast.error('Titre et client requis'); return; }
+    if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
     const { error } = await supabase.from('interventions').insert({
       title: form.title, type: form.type, priority: form.priority,
       client_id: form.client_id, assigned_to: form.assigned_to || null,
       description: form.description, scheduled_at: form.scheduled_at || null,
-      company_id: user.company_id!,
+      company_id: user.company_id,
     });
     if (error) { toast.error('Erreur: ' + error.message); return; }
     toast.success('Intervention planifiée'); setModal(false);
