@@ -48,7 +48,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
 
   const load = useCallback(async () => {
     let query = supabase.from('interventions')
-      .select('*, clients(raison_sociale), profiles!interventions_assigned_to_fkey(first_name, last_name)')
+      .select('*, clients(raison_sociale)')
       .order('scheduled_at', { ascending: false });
     if (user.role === 'technicien') query = query.eq('assigned_to', user.user_id);
     const { data } = await query;
