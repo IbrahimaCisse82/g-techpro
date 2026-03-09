@@ -35,10 +35,10 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
     if (!sel) return;
     const loadMsgs = async () => {
       const { data } = await supabase.from('messages')
-        .select('*, profiles!messages_sender_id_fkey(first_name, last_name)')
+        .select('*')
         .eq('conversation_id', sel.id)
         .order('created_at', { ascending: true });
-      setMsgs((data || []) as MessageRow[]);
+      setMsgs((data as unknown as MessageRow[]) || []);
       setTimeout(() => msgEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
     };
     loadMsgs();
