@@ -11,8 +11,8 @@ import Loader from '@/components/Loader';
 interface Props { user: AppUser; }
 
 type InterventionRow = Tables<'interventions'> & {
-  clients: { raison_sociale: string } | null;
-  profiles: { first_name: string; last_name: string } | null;
+  clients?: { raison_sociale: string } | null;
+  profiles?: { first_name: string; last_name: string } | null;
 };
 
 interface TechProfile {
