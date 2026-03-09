@@ -1,18 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
+import type { Tables } from '@/integrations/supabase/types';
 import { fC, fD } from '@/lib/formatters';
 import { toast } from '@/lib/toast';
 import StatusBadge from '@/components/StatusBadge';
 
+type CompanyRow = Tables<'companies'>;
+
 const CompaniesPage: React.FC<{ user: AppUser }> = ({ user }) => {
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<CompanyRow[]>([]);
 
   useEffect(() => {
     supabase.from('companies').select('*').order('name').then(({ data }) => setItems(data || []));
   }, []);
 
-  const toggleSuspend = async (co: any) => {
+  const toggleSuspend = async (co: CompanyRow) => {
     const newStatus = co.status === 'suspended' ? 'active' : 'suspended';
     await supabase.from('companies').update({ status: newStatus }).eq('id', co.id);
     setItems(p => p.map(x => x.id === co.id ? { ...x, status: newStatus } : x));

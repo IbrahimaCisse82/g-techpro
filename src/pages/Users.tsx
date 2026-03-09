@@ -1,21 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
+import type { Tables, Enums } from '@/integrations/supabase/types';
 import { fD } from '@/lib/formatters';
 import StatusBadge from '@/components/StatusBadge';
 
 const RL: Record<string, string> = { super_admin: '⚡ Super Admin', admin_entreprise: '👔 Admin', technicien: '🔧 Technicien', assistant: '📋 Assistant' };
 
+interface UserWithRole extends Tables<'profiles'> {
+  role: Enums<'app_role'>;
+  company_name: string;
+}
+
 const UsersPage: React.FC<{ user: AppUser }> = ({ user }) => {
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<UserWithRole[]>([]);
 
   useEffect(() => {
     const load = async () => {
       const { data: profiles } = await supabase.from('profiles').select('*, companies(name)').order('first_name');
       if (!profiles) return;
 
-      // Get roles for all users
-      const userIds = profiles.map(p => p.user_id);
       const { data: roles } = await supabase.from('user_roles').select('user_id, role');
       const roleMap = new Map(roles?.map(r => [r.user_id, r.role]) || []);
 

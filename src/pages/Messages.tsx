@@ -1,24 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
+import type { Tables } from '@/integrations/supabase/types';
 import { fDT } from '@/lib/formatters';
 import Ico from '@/components/Ico';
 
+type ConversationRow = Tables<'conversations'>;
+type MessageRow = Tables<'messages'> & {
+  profiles?: { first_name: string; last_name: string } | null;
+};
+
 const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
   const ME = user.user_id;
-  const [convs, setConvs] = useState<any[]>([]);
-  const [sel, setSel] = useState<any | null>(null);
-  const [msgs, setMsgs] = useState<any[]>([]);
+  const [convs, setConvs] = useState<ConversationRow[]>([]);
+  const [sel, setSel] = useState<ConversationRow | null>(null);
+  const [msgs, setMsgs] = useState<MessageRow[]>([]);
   const [newMsg, setNewMsg] = useState('');
   const [lastMsgs, setLastMsgs] = useState<Record<string, string>>({});
   const msgEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     supabase.from('conversations').select('*').order('created_at', { ascending: false }).then(({ data }) => {
-      setConvs(data || []);
-      if (data && data.length > 0) setSel(data[0]);
-      // Get last message preview for each conversation
-      data?.forEach(async c => {
+      const conversations = (data || []) as ConversationRow[];
+      setConvs(conversations);
+      if (conversations.length > 0) setSel(conversations[0]);
+      conversations.forEach(async c => {
         const { data: msgs } = await supabase.from('messages').select('content').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1);
         if (msgs?.[0]) setLastMsgs(p => ({ ...p, [c.id]: msgs[0].content.slice(0, 42) }));
       });
@@ -29,10 +35,10 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
     if (!sel) return;
     const loadMsgs = async () => {
       const { data } = await supabase.from('messages')
-        .select('*, profiles!messages_sender_id_fkey(first_name, last_name)')
+        .select('*')
         .eq('conversation_id', sel.id)
         .order('created_at', { ascending: true });
-      setMsgs(data || []);
+      setMsgs((data as unknown as MessageRow[]) || []);
       setTimeout(() => msgEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
     };
     loadMsgs();
@@ -42,9 +48,9 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
     if (!newMsg.trim() || !sel) return;
     const { data } = await supabase.from('messages').insert({
       conversation_id: sel.id, sender_id: ME, content: newMsg
-    }).select('*, profiles!messages_sender_id_fkey(first_name, last_name)').single();
+    }).select('*').single();
     if (data) {
-      setMsgs(p => [...p, data]);
+      setMsgs(p => [...p, data as unknown as MessageRow]);
       setLastMsgs(p => ({ ...p, [sel.id]: newMsg.slice(0, 42) }));
     }
     setNewMsg('');
