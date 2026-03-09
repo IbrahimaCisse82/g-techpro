@@ -85,8 +85,11 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
     if (!rapportModal) return;
     if (!rapport.travaux_effectues.trim()) { toast.error('Les travaux effectués sont obligatoires'); return; }
     const rapportData = { ...rapport, cloture_at: new Date().toISOString() };
-    await supabase.from('interventions').update({ status: 'terminee', rapport_json: rapportData as unknown as Record<string, unknown> }).eq('id', rapportModal.id);
-    setItems(p => p.map(i => i.id === rapportModal.id ? { ...i, status: 'terminee' as const, rapport_json: rapportData as unknown as Tables<'interventions'>['rapport_json'] } : i));
+    await supabase.from('interventions').update({ 
+      status: 'terminee' as const, 
+      rapport_json: rapportData as unknown as Record<string, unknown> as any
+    }).eq('id', rapportModal.id);
+    setItems(p => p.map(i => i.id === rapportModal.id ? { ...i, status: 'terminee' as const, rapport_json: rapportData as any } : i));
     setRapportModal(null);
     toast.success('✅ Intervention clôturée avec succès !');
   };
