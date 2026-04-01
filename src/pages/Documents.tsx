@@ -222,9 +222,9 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
             {detailDoc.type === 'facture' && (
               <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
                 <span style={{ fontSize: 12, color: 'hsl(var(--text3))', lineHeight: '28px' }}>Statut paiement:</span>
-                {['en_attente', 'paye', 'en_retard'].map(s => (
+                {(['en_attente', 'paye', 'retard'] as const).map(s => (
                   <button key={s} className={`filter-btn${detailDoc.payment_status === s ? ' active' : ''}`} style={{ fontSize: 11 }} onClick={() => changePaymentStatus(detailDoc, s)}>
-                    {{ en_attente: 'En attente', paye: 'Payé', en_retard: 'En retard' }[s]}
+                    {{ en_attente: 'En attente', paye: 'Payé', retard: 'En retard' }[s]}
                   </button>
                 ))}
               </div>

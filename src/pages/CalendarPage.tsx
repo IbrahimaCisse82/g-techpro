@@ -207,7 +207,7 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
             </div>
             {selected.description && <div style={{ fontSize: 13, color: 'hsl(var(--text2))', marginBottom: 14, padding: '10px 12px', background: 'hsl(var(--surface2))', borderRadius: 8 }}>{selected.description}</div>}
             <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
-              {['planifiee', 'en_cours', 'terminee', 'annulee'].map(s => (
+              {(['planifiee', 'en_cours', 'terminee', 'annulee'] as const).map(s => (
                 <button key={s} className={`filter-btn${selected.status === s ? ' active' : ''}`} onClick={() => changeStatus(selected, s)} style={{ fontSize: 11 }}>
                   {{ planifiee: '📋 Planifiée', en_cours: '🔧 En cours', terminee: '✅ Terminée', annulee: '❌ Annulée' }[s]}
                 </button>
