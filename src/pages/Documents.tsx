@@ -28,6 +28,8 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const [typeFilter, setTypeFilter] = useState('all');
   const [payFilter, setPayFilter] = useState('all');
   const [clients, setClients] = useState<{ id: string; raison_sociale: string }[]>([]);
+  const [detailDoc, setDetailDoc] = useState<DocumentRow | null>(null);
+  const [detailLines, setDetailLines] = useState<Tables<'line_items'>[]>([]);
   const [form, setForm] = useState<{
     type: string; client_id: string; issue_date: string;
     tax_rate: number; discount_amount: number; notes: string;
@@ -78,6 +80,61 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     load();
   };
 
+  const openDetail = async (doc: DocumentRow) => {
+    setDetailDoc(doc);
+    const { data } = await supabase.from('line_items').select('*').eq('document_id', doc.id);
+    setDetailLines(data || []);
+  };
+
+  const deleteDoc = async (doc: DocumentRow) => {
+    if (!confirm(`Supprimer le document ${doc.number} ?`)) return;
+    await supabase.from('line_items').delete().eq('document_id', doc.id);
+    await supabase.from('documents').delete().eq('id', doc.id);
+    toast.success('Document supprimé');
+    setDetailDoc(null);
+    load();
+  };
+
+  const convertToInvoice = async (doc: DocumentRow) => {
+    if (!confirm(`Convertir le devis ${doc.number} en facture ?`)) return;
+    if (!user.company_id) return;
+    const facNum = 'FAC-' + new Date().getFullYear() + '-' + String(items.filter(d => d.type === 'facture').length + 1).padStart(3, '0');
+    const { data: newDoc, error } = await supabase.from('documents').insert({
+      company_id: user.company_id, number: facNum, type: 'facture' as any,
+      client_id: doc.client_id, subtotal: doc.subtotal, tax_rate: doc.tax_rate,
+      tax_amount: doc.tax_amount, total: doc.total, discount_amount: doc.discount_amount,
+      notes: `Converti depuis ${doc.number}. ${doc.notes || ''}`,
+      issue_date: new Date().toISOString().slice(0, 10),
+    }).select().single();
+    if (error || !newDoc) { toast.error('Erreur: ' + (error?.message || '')); return; }
+
+    const { data: lines } = await supabase.from('line_items').select('*').eq('document_id', doc.id);
+    if (lines?.length) {
+      await supabase.from('line_items').insert(lines.map(l => ({ document_id: newDoc.id, description: l.description, quantity: l.quantity, unit: l.unit, unit_price: l.unit_price })));
+    }
+    // Mark devis as accepted
+    await supabase.from('documents').update({ payment_status: 'accepte' as any }).eq('id', doc.id);
+    toast.success(`Facture ${facNum} créée depuis le devis`);
+    setDetailDoc(null);
+    load();
+  };
+
+  const changePaymentStatus = async (doc: DocumentRow, status: string) => {
+    await supabase.from('documents').update({ payment_status: status }).eq('id', doc.id);
+    toast.success('Statut paiement mis à jour');
+    setDetailDoc(null);
+    load();
+  };
+
+  const exportCSV = () => {
+    const headers = ['N°', 'Type', 'Client', 'Total TTC', 'Paiement', 'Date'];
+    const rows = filtered.map(d => [d.number, d.type, d.clients?.raison_sociale || '', d.total, d.payment_status, d.issue_date]);
+    const csv = [headers, ...rows].map(r => r.join(';')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'documents.csv'; a.click();
+    toast.success('Export téléchargé');
+  };
+
   const filtered = items.filter(d => {
     if (typeFilter !== 'all' && d.type !== typeFilter) return false;
     if (payFilter !== 'all' && d.payment_status !== payFilter) return false;
@@ -91,6 +148,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
         <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.6px' }}>Documents ({filtered.length})</div>
         <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-ghost btn-sm" onClick={exportCSV}><Ico n="download" size={13} /> CSV</button>
           {canCreate && <button className="btn btn-primary btn-sm" onClick={() => setCreateModal(true)}><Ico n="plus" size={13} /> Nouveau document</button>}
         </div>
       </div>
@@ -110,7 +168,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
           ))}
         </div>
         <div className="table-wrap"><table>
-          <thead><tr>{['N°', 'Type', 'Client', 'TTC', 'Paiement', 'Date'].map(c => <th key={c}>{c}</th>)}</tr></thead>
+          <thead><tr>{['N°', 'Type', 'Client', 'TTC', 'Paiement', 'Date', ''].map(c => <th key={c}>{c}</th>)}</tr></thead>
           <tbody>{filtered.map(d => (
             <tr key={d.id}>
               <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--primary))', whiteSpace: 'nowrap' }}>{d.number}</td>
@@ -119,11 +177,71 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
               <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{fC(d.total)}</td>
               <td><StatusBadge status={d.payment_status} /></td>
               <td style={{ color: 'hsl(var(--text2))', fontSize: 12, whiteSpace: 'nowrap' }}>{fD(d.issue_date)}</td>
+              <td>
+                <div style={{ display: 'flex', gap: 5 }}>
+                  <button className="btn btn-ghost btn-sm" onClick={() => openDetail(d)}>Voir →</button>
+                  {d.type === 'devis' && d.payment_status !== 'accepte' && canCreate && (
+                    <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--success))', fontSize: 11 }} onClick={() => convertToInvoice(d)}>→ Facture</button>
+                  )}
+                </div>
+              </td>
             </tr>
           ))}</tbody>
         </table></div>
       </div>
 
+      {/* Detail Modal */}
+      {detailDoc && (
+        <div className="overlay" onClick={() => setDetailDoc(null)}>
+          <div className="modal" style={{ maxWidth: 600 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <div className="modal-title">{detailDoc.number}</div>
+                <div style={{ display: 'flex', gap: 6, marginTop: 4 }}><StatusBadge status={detailDoc.type} /><StatusBadge status={detailDoc.payment_status} /></div>
+              </div>
+              <button className="icon-btn" onClick={() => setDetailDoc(null)}><Ico n="x" size={16} /></button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
+              <div className="fin-kpi"><div className="fin-kpi-label">Client</div><div style={{ fontWeight: 500, marginTop: 4 }}>{detailDoc.clients?.raison_sociale}</div></div>
+              <div className="fin-kpi"><div className="fin-kpi-label">Date</div><div style={{ fontWeight: 500, marginTop: 4 }}>{fD(detailDoc.issue_date)}</div></div>
+            </div>
+            <div className="table-wrap" style={{ marginBottom: 14 }}><table>
+              <thead><tr><th>Description</th><th>Qté</th><th>P.U.</th><th>Total</th></tr></thead>
+              <tbody>{detailLines.map(l => (
+                <tr key={l.id}><td>{l.description}</td><td>{l.quantity}</td><td>{fC(l.unit_price)}</td><td style={{ fontWeight: 600 }}>{fC(l.quantity * l.unit_price)}</td></tr>
+              ))}</tbody>
+            </table></div>
+            <div style={{ background: 'hsl(var(--surface2))', borderRadius: 8, padding: '10px 14px', fontSize: 13, marginBottom: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>Sous-total HT<strong>{fC(detailDoc.subtotal)}</strong></div>
+              {detailDoc.discount_amount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>Remise<span style={{ color: 'hsl(var(--destructive))' }}>-{fC(detailDoc.discount_amount)}</span></div>}
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>TVA {detailDoc.tax_rate}%<span>{fC(detailDoc.tax_amount)}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: 15, color: 'hsl(var(--primary))' }}>TOTAL TTC<span>{fC(detailDoc.total)}</span></div>
+            </div>
+            {detailDoc.notes && <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginBottom: 14, padding: '8px 12px', background: 'hsl(var(--surface2))', borderRadius: 6 }}>{detailDoc.notes}</div>}
+
+            {detailDoc.type === 'facture' && (
+              <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+                <span style={{ fontSize: 12, color: 'hsl(var(--text3))', lineHeight: '28px' }}>Statut paiement:</span>
+                {['en_attente', 'paye', 'en_retard'].map(s => (
+                  <button key={s} className={`filter-btn${detailDoc.payment_status === s ? ' active' : ''}`} style={{ fontSize: 11 }} onClick={() => changePaymentStatus(detailDoc, s)}>
+                    {{ en_attente: 'En attente', paye: 'Payé', en_retard: 'En retard' }[s]}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="modal-footer">
+              {detailDoc.type === 'devis' && detailDoc.payment_status !== 'accepte' && canCreate && (
+                <button className="btn btn-primary btn-sm" onClick={() => convertToInvoice(detailDoc)}><Ico n="check" size={13} /> Convertir en facture</button>
+              )}
+              {canCreate && <button className="btn btn-ghost btn-sm" style={{ color: 'hsl(var(--destructive))' }} onClick={() => deleteDoc(detailDoc)}>Supprimer</button>}
+              <button className="btn btn-ghost" onClick={() => setDetailDoc(null)}>Fermer</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Modal */}
       {createModal && (
         <div className="overlay" onClick={() => setCreateModal(false)}>
           <div className="modal" style={{ maxWidth: 640 }} onClick={e => e.stopPropagation()}>
