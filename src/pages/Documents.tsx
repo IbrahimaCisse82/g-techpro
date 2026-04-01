@@ -119,7 +119,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     load();
   };
 
-  const changePaymentStatus = async (doc: DocumentRow, status: string) => {
+  const changePaymentStatus = async (doc: DocumentRow, status: 'en_attente' | 'paye' | 'accepte' | 'refuse' | 'retard') => {
     await supabase.from('documents').update({ payment_status: status }).eq('id', doc.id);
     toast.success('Statut paiement mis à jour');
     setDetailDoc(null);

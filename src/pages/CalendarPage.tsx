@@ -96,7 +96,7 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
     load();
   };
 
-  const changeStatus = async (item: InterventionRow, newStatus: string) => {
+  const changeStatus = async (item: InterventionRow, newStatus: 'planifiee' | 'en_cours' | 'terminee' | 'annulee') => {
     await supabase.from('interventions').update({ status: newStatus }).eq('id', item.id);
     toast.success('Statut mis à jour');
     load();

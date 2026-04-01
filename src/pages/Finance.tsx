@@ -65,7 +65,7 @@ const FinancePage: React.FC<{ user: AppUser }> = ({ user }) => {
   const paymentPie = useMemo(() => {
     const paye = invoices.filter(d => d.payment_status === 'paye').length;
     const attente = invoices.filter(d => d.payment_status === 'en_attente').length;
-    const retard = invoices.filter(d => d.payment_status === 'en_retard').length;
+    const retard = invoices.filter(d => d.payment_status === 'retard').length;
     const other = invoices.length - paye - attente - retard;
     return [
       { name: 'Payé', value: paye },
