@@ -172,9 +172,9 @@ const FinancePage: React.FC<{ user: AppUser }> = ({ user }) => {
               </button>
             ))}
             <div style={{ width: 1, background: 'hsl(var(--border))', margin: '0 4px' }} />
-            {['all', 'paye', 'en_attente', 'en_retard'].map(t => (
+            {['all', 'paye', 'en_attente', 'retard'].map(t => (
               <button key={t} className={`filter-btn${payFilter === t ? ' active' : ''}`} onClick={() => setPayFilter(t)}>
-                {{ all: 'Tout statut', paye: 'Payé', en_attente: 'En attente', en_retard: 'En retard' }[t]}
+                {{ all: 'Tout statut', paye: 'Payé', en_attente: 'En attente', retard: 'En retard' }[t]}
               </button>
             ))}
           </div>
