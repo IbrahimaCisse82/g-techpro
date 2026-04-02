@@ -20,6 +20,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
   const [editClient, setEditClient] = useState<ClientRow | null>(null);
   const [search, setSearch] = useState('');
   const [selectedClient, setSelectedClient] = useState<ClientRow | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<ClientRow | null>(null);
   const [form, setForm] = useState({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' });
   const canEdit = ['super_admin', 'admin_entreprise'].includes(user.role);
 
@@ -45,6 +46,22 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
     }
     setModal(false); setEditClient(null);
     setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' });
+    load();
+  };
+
+  const toggleActive = async (c: ClientRow) => {
+    const { error } = await supabase.from('clients').update({ is_active: !c.is_active }).eq('id', c.id);
+    if (error) { toast.error('Erreur: ' + error.message); return; }
+    toast.success(c.is_active ? 'Client désactivé' : 'Client réactivé ✅');
+    load();
+  };
+
+  const deleteClient = async () => {
+    if (!confirmDelete) return;
+    const { error } = await supabase.from('clients').delete().eq('id', confirmDelete.id);
+    if (error) { toast.error('Erreur: ' + error.message); return; }
+    toast.success('Client supprimé');
+    setConfirmDelete(null);
     load();
   };
 
@@ -95,6 +112,8 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
             <td>
               <div style={{ display: 'flex', gap: 5 }}>
                 {canEdit && <button className="icon-btn" title="Modifier" onClick={e => { e.stopPropagation(); setEditClient(c); setForm({ raison_sociale: c.raison_sociale, email: c.email, phone: c.phone, city: c.city, category: c.category, postal_code: c.postal_code }); setModal(true); }}><Ico n="edit" size={13} /></button>}
+                {canEdit && <button className="icon-btn" title={c.is_active ? 'Désactiver' : 'Réactiver'} onClick={e => { e.stopPropagation(); toggleActive(c); }}><Ico n={c.is_active ? 'eyeOff' : 'eye'} size={13} /></button>}
+                {canEdit && <button className="icon-btn" title="Supprimer" onClick={e => { e.stopPropagation(); setConfirmDelete(c); }} style={{ color: 'hsl(var(--destructive))' }}><Ico n="trash" size={13} /></button>}
                 <button className="btn btn-ghost btn-sm" onClick={() => setSelectedClient(c)}>Voir →</button>
               </div>
             </td>
@@ -127,6 +146,24 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => { setModal(false); setEditClient(null); setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' }); }}>Annuler</button>
               <button className="btn btn-primary" onClick={save}><Ico n="check" size={13} /> {editClient ? 'Mettre à jour' : 'Créer le client'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDelete && (
+        <div className="overlay" onClick={() => setConfirmDelete(null)}>
+          <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 420 }}>
+            <div className="modal-header">
+              <div className="modal-title">Confirmer la suppression</div>
+              <button className="icon-btn" onClick={() => setConfirmDelete(null)}><Ico n="x" size={16} /></button>
+            </div>
+            <p style={{ fontSize: 14, color: 'hsl(var(--text2))', lineHeight: 1.6, margin: '8px 0 16px' }}>
+              Êtes-vous sûr de vouloir supprimer le client <strong>{confirmDelete.raison_sociale}</strong> ? Cette action est irréversible et supprimera toutes les données associées.
+            </p>
+            <div className="modal-footer">
+              <button className="btn btn-ghost" onClick={() => setConfirmDelete(null)}>Annuler</button>
+              <button className="btn" style={{ background: 'hsl(var(--destructive))', color: '#fff' }} onClick={deleteClient}><Ico n="trash" size={13} /> Supprimer</button>
             </div>
           </div>
         </div>

@@ -46,6 +46,23 @@ const AppContent: React.FC = () => {
       }
     };
     fetchNotifs();
+
+    // Realtime subscription
+    const channel = supabase
+      .channel('notifs-realtime')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications' },
+        (payload) => {
+          const newNotif = payload.new as any;
+          setNotifications(prev => [newNotif, ...prev].slice(0, 30));
+          setUnreadCount(prev => prev + 1);
+          toast.info(newNotif.title || 'Nouvelle notification');
+        }
+      )
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
   }, [user]);
 
   useEffect(() => {
