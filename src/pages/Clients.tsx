@@ -75,7 +75,9 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
     toast.success('Export CSV téléchargé');
   };
 
-  const filtered = items.filter(c => !search || c.raison_sociale.toLowerCase().includes(search.toLowerCase()) || c.city?.toLowerCase().includes(search.toLowerCase()) || c.email?.toLowerCase().includes(search.toLowerCase()));
+  const filtered = items
+    .filter(c => statusFilter === 'all' ? true : statusFilter === 'active' ? c.is_active : !c.is_active)
+    .filter(c => !search || c.raison_sociale.toLowerCase().includes(search.toLowerCase()) || c.city?.toLowerCase().includes(search.toLowerCase()) || c.email?.toLowerCase().includes(search.toLowerCase()));
 
   if (selectedClient) return <ClientDetailPage client={selectedClient} user={user} onBack={() => { setSelectedClient(null); load(); }} />;
   if (loading) return <Loader />;
