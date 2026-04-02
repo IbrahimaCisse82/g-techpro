@@ -7,6 +7,7 @@ import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
+import { generateDocumentPDF } from '@/lib/pdfExport';
 
 interface Props { user: AppUser; }
 
@@ -84,6 +85,29 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     setDetailDoc(doc);
     const { data } = await supabase.from('line_items').select('*').eq('document_id', doc.id);
     setDetailLines(data || []);
+  };
+
+  const exportPDF = async (doc: DocumentRow) => {
+    const { data: lines } = await supabase.from('line_items').select('*').eq('document_id', doc.id);
+    const { data: client } = await supabase.from('clients').select('raison_sociale, email, phone, city').eq('id', doc.client_id).single();
+    generateDocumentPDF({
+      number: doc.number,
+      type: doc.type,
+      issue_date: doc.issue_date,
+      client_name: client?.raison_sociale || doc.clients?.raison_sociale || '—',
+      client_email: client?.email || '',
+      client_phone: client?.phone || '',
+      client_city: client?.city || '',
+      subtotal: doc.subtotal,
+      discount_amount: doc.discount_amount,
+      tax_rate: doc.tax_rate,
+      tax_amount: doc.tax_amount,
+      total: doc.total,
+      notes: doc.notes,
+      payment_status: doc.payment_status,
+      lines: (lines || []).map(l => ({ description: l.description, quantity: l.quantity, unit: l.unit, unit_price: l.unit_price })),
+    });
+    toast.success('PDF ouvert pour impression');
   };
 
   const deleteDoc = async (doc: DocumentRow) => {
@@ -179,6 +203,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
               <td style={{ color: 'hsl(var(--text2))', fontSize: 12, whiteSpace: 'nowrap' }}>{fD(d.issue_date)}</td>
               <td>
                 <div style={{ display: 'flex', gap: 5 }}>
+                  <button className="icon-btn" title="Exporter PDF" onClick={() => exportPDF(d)}><Ico n="download" size={13} /></button>
                   <button className="btn btn-ghost btn-sm" onClick={() => openDetail(d)}>Voir →</button>
                   {d.type === 'devis' && d.payment_status !== 'accepte' && canCreate && (
                     <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--success))', fontSize: 11 }} onClick={() => convertToInvoice(d)}>→ Facture</button>
@@ -231,6 +256,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
             )}
 
             <div className="modal-footer">
+              <button className="btn btn-ghost btn-sm" onClick={() => exportPDF(detailDoc)}><Ico n="download" size={13} /> Exporter PDF</button>
               {detailDoc.type === 'devis' && detailDoc.payment_status !== 'accepte' && canCreate && (
                 <button className="btn btn-primary btn-sm" onClick={() => convertToInvoice(detailDoc)}><Ico n="check" size={13} /> Convertir en facture</button>
               )}
