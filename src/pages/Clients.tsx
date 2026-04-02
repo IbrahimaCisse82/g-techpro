@@ -20,6 +20,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
   const [editClient, setEditClient] = useState<ClientRow | null>(null);
   const [search, setSearch] = useState('');
   const [selectedClient, setSelectedClient] = useState<ClientRow | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<ClientRow | null>(null);
   const [form, setForm] = useState({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' });
   const canEdit = ['super_admin', 'admin_entreprise'].includes(user.role);
 
