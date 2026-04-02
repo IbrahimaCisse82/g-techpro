@@ -30,7 +30,6 @@ const COLORS = {
 };
 
 const PIE_COLORS = [COLORS.primary, COLORS.success, COLORS.warning, COLORS.destructive, COLORS.accent];
-
 const MONTH_NAMES = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
 
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -52,14 +51,18 @@ interface ChartEntry { name: string; [key: string]: string | number; }
 interface PieEntry { name: string; value: number; color: string; }
 
 const Dashboard: React.FC<DashboardProps> = ({ user }) => {
-  const [s, setS] = useState({ companies: 0, clients: 0, interventions: 0, revenue: 0, pending: 0, enCours: 0 });
+  const [s, setS] = useState({ companies: 0, clients: 0, interventions: 0, revenue: 0, pending: 0, enCours: 0, terminee: 0, urgentes: 0 });
   const [recent, setRecent] = useState<InterventionRow[]>([]);
   const [companiesList, setCompaniesList] = useState<CompanyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [monthlyData, setMonthlyData] = useState<ChartEntry[]>([]);
   const [intStatusData, setIntStatusData] = useState<PieEntry[]>([]);
   const [docTypeData, setDocTypeData] = useState<PieEntry[]>([]);
+  const [todayInts, setTodayInts] = useState<InterventionRow[]>([]);
+  const [weekInts, setWeekInts] = useState<InterventionRow[]>([]);
   const isSuper = user.role === 'super_admin';
+  const isTech = user.role === 'technicien';
+  const isAdmin = user.role === 'admin_entreprise';
 
   useEffect(() => {
     const load = async () => {
@@ -77,11 +80,27 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         isSuper ? supabase.from('companies').select('*') : Promise.resolve({ data: [] as CompanyRow[] }),
       ]);
 
-      const ints: InterventionRow[] = (user.role === 'technicien'
+      const ints: InterventionRow[] = (isTech
         ? (allInts || []).filter(i => i.assigned_to === user.user_id)
         : allInts) as InterventionRow[] || [];
       const docs: DocumentRow[] = (allDocs || []) as DocumentRow[];
       const revenue = docs.filter(d => d.payment_status === 'paye').reduce((s, d) => s + (d.total || 0), 0);
+
+      // Today and this week interventions
+      const now = new Date();
+      const todayStr = now.toISOString().slice(0, 10);
+      const weekStart = new Date(now); weekStart.setDate(now.getDate() - now.getDay() + 1);
+      const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 7);
+
+      const todayList = ints.filter(i => i.scheduled_at?.startsWith(todayStr));
+      const weekList = ints.filter(i => {
+        if (!i.scheduled_at) return false;
+        const d = new Date(i.scheduled_at);
+        return d >= weekStart && d < weekEnd;
+      });
+
+      setTodayInts(todayList);
+      setWeekInts(weekList);
 
       setS({
         companies: compCount || 0,
@@ -90,12 +109,13 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         revenue,
         pending: ints.filter(i => i.status === 'planifiee').length,
         enCours: ints.filter(i => i.status === 'en_cours').length,
+        terminee: ints.filter(i => i.status === 'terminee').length,
+        urgentes: ints.filter(i => i.priority === 'urgente' && i.status !== 'terminee' && i.status !== 'annulee').length,
       });
       setRecent(ints.slice(0, 5));
       setCompaniesList((comps || []) as CompanyRow[]);
 
       // Monthly revenue chart (last 6 months)
-      const now = new Date();
       const monthly: ChartEntry[] = [];
       for (let i = 5; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -134,28 +154,42 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
       setLoading(false);
     };
     load();
-  }, [isSuper, user.role, user.user_id]);
+  }, [isSuper, isTech, user.user_id]);
 
   if (loading) return <Loader />;
 
   const ROLE_INFO: Record<string, { icon: string; label: string; desc: string; color: string; bg: string; border: string }> = {
-    technicien: { icon: '🔧', label: 'Vue Technicien', desc: 'Vous voyez uniquement vos interventions assignées', color: 'hsl(var(--warning))', bg: 'rgba(245,158,11,.06)', border: 'rgba(245,158,11,.12)' },
-    assistant: { icon: '📋', label: 'Vue Assistant', desc: 'Accès gestion clients, interventions et planning', color: 'hsl(var(--info))', bg: 'rgba(8,145,178,.06)', border: 'rgba(8,145,178,.12)' },
-    admin_entreprise: { icon: '👔', label: 'Vue Admin Entreprise', desc: 'Accès complet à votre entreprise', color: 'hsl(var(--primary))', bg: 'rgba(79,142,247,.06)', border: 'rgba(79,142,247,.12)' },
+    technicien: { icon: '🔧', label: 'Vue Technicien', desc: 'Vos interventions assignées et votre planning', color: 'hsl(var(--warning))', bg: 'rgba(245,158,11,.06)', border: 'rgba(245,158,11,.12)' },
+    assistant: { icon: '📋', label: 'Vue Assistant', desc: 'Gestion clients, interventions et planning', color: 'hsl(var(--info))', bg: 'rgba(8,145,178,.06)', border: 'rgba(8,145,178,.12)' },
+    admin_entreprise: { icon: '👔', label: 'Vue Admin Entreprise', desc: 'Accès complet — finances, utilisateurs, clients', color: 'hsl(var(--primary))', bg: 'rgba(79,142,247,.06)', border: 'rgba(79,142,247,.12)' },
   };
   const roleInfo = !isSuper ? ROLE_INFO[user.role] : null;
 
-  const METRICS = isSuper ? [
+  // ──── Technicien-specific metrics ────
+  const TECH_METRICS = [
+    { label: "Aujourd'hui", value: todayInts.length, icon: 'calendar', color: '#4F8EF7', bg: 'rgba(79,142,247,.12)' },
+    { label: 'En cours', value: s.enCours, icon: 'clock', color: '#F59E0B', bg: 'rgba(245,158,11,.12)' },
+    { label: 'Terminées', value: s.terminee, icon: 'check', color: '#10B981', bg: 'rgba(16,185,129,.12)' },
+    { label: 'Urgentes', value: s.urgentes, icon: 'interventions', color: '#EF4444', bg: 'rgba(239,68,68,.12)' },
+  ];
+
+  const ADMIN_METRICS = [
+    { label: 'Clients actifs', value: s.clients, icon: 'clients', color: '#10B981', bg: 'rgba(16,185,129,.12)' },
+    { label: 'CA encaissé', value: fC(s.revenue), icon: 'finance', color: '#6366F1', bg: 'rgba(99,102,241,.12)' },
+    { label: 'Interventions', value: s.interventions, icon: 'interventions', color: '#F59E0B', bg: 'rgba(245,158,11,.12)' },
+    { label: 'En cours', value: s.enCours, icon: 'clock', color: '#4F8EF7', bg: 'rgba(79,142,247,.12)' },
+  ];
+
+  const SUPER_METRICS = [
     { label: 'Entreprises', value: s.companies, icon: 'companies', color: '#4F8EF7', bg: 'rgba(79,142,247,.12)' },
     { label: 'Clients total', value: s.clients, icon: 'clients', color: '#10B981', bg: 'rgba(16,185,129,.12)' },
     { label: 'Interventions', value: s.interventions, icon: 'interventions', color: '#F59E0B', bg: 'rgba(245,158,11,.12)' },
     { label: 'CA encaissé', value: fC(s.revenue), icon: 'finance', color: '#6366F1', bg: 'rgba(99,102,241,.12)' },
-  ] : [
-    { label: 'Clients actifs', value: s.clients, icon: 'clients', color: '#10B981', bg: 'rgba(16,185,129,.12)' },
-    { label: 'CA encaissé', value: fC(s.revenue), icon: 'finance', color: '#6366F1', bg: 'rgba(99,102,241,.12)' },
-    { label: 'Planifiées', value: s.pending, icon: 'calendar', color: '#4F8EF7', bg: 'rgba(79,142,247,.12)' },
-    { label: 'En cours', value: s.enCours, icon: 'interventions', color: '#F59E0B', bg: 'rgba(245,158,11,.12)' },
   ];
+
+  const METRICS = isSuper ? SUPER_METRICS : isTech ? TECH_METRICS : ADMIN_METRICS;
+
+  const priorityColor = (p: string) => p === 'urgente' ? 'hsl(var(--destructive))' : p === 'haute' ? 'hsl(var(--warning))' : 'hsl(var(--text3))';
 
   return (
     <div className="fade-up">
@@ -189,96 +223,154 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         ))}
       </div>
 
-      {/* Charts Row */}
-      <div className="dash-charts-row">
-        {/* Monthly Revenue Area Chart */}
-        <div className="g-card" style={{ padding: '16px 16px 8px' }}>
-          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>CA mensuel</div>
-          <ResponsiveContainer width="100%" height={220}>
-            <AreaChart data={monthlyData}>
-              <defs>
-                <linearGradient id="gradEncaisse" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={COLORS.success} stopOpacity={0.3} />
-                  <stop offset="95%" stopColor={COLORS.success} stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="gradAttente" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={COLORS.warning} stopOpacity={0.3} />
-                  <stop offset="95%" stopColor={COLORS.warning} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(225 25% 12%)" />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} tickFormatter={v => v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v >= 1000 ? (v / 1000).toFixed(0) + 'K' : v} />
-              <Tooltip content={<CustomTooltip />} />
-              <Area type="monotone" dataKey="Encaissé" stroke={COLORS.success} fill="url(#gradEncaisse)" strokeWidth={2} />
-              <Area type="monotone" dataKey="En attente" stroke={COLORS.warning} fill="url(#gradAttente)" strokeWidth={2} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Interventions by Status Bar Chart */}
-        <div className="g-card" style={{ padding: '16px 16px 8px' }}>
-          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>Interventions par statut</div>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={intStatusData} barCategoryGap="20%">
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(225 25% 12%)" />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar dataKey="value" name="Nombre" radius={[6, 6, 0, 0]}>
-                {intStatusData.map((entry, i) => (
-                  <Cell key={i} fill={entry.color} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Second Charts Row + Recent */}
-      <div className="dash-charts-row2">
-        {/* Document Type Pie Chart */}
-        <div className="g-card" style={{ padding: '16px 16px 8px' }}>
-          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>Répartition documents</div>
-          {docTypeData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <PieChart>
-                <Pie data={docTypeData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value" stroke="none">
-                  {docTypeData.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip content={<CustomTooltip />} />
-                <Legend iconType="circle" iconSize={8} formatter={(v: string) => <span style={{ fontSize: 12, color: 'hsl(222 24% 51%)' }}>{v}</span>} />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucun document</div>
-          )}
-        </div>
-
-        {/* Recent Interventions */}
-        <div>
-          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Interventions récentes</div>
-          <div className="g-card">
-            {recent.length === 0 ? (
-              <div style={{ padding: 24, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucune intervention</div>
-            ) : recent.map(i => (
-              <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid hsl(var(--border))' }}>
-                <div style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: i.status === 'en_cours' ? 'hsl(var(--warning))' : i.status === 'terminee' ? 'hsl(var(--success))' : 'hsl(var(--primary))' }} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{i.title}</div>
-                  <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginTop: 1 }}>{i.clients?.raison_sociale || '—'}</div>
+      {/* ──── Technicien Dashboard ──── */}
+      {isTech && (
+        <>
+          {/* Today's schedule */}
+          <div style={{ marginBottom: 18 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>📅 Planning du jour</div>
+            <div className="g-card">
+              {todayInts.length === 0 ? (
+                <div style={{ padding: 24, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucune intervention prévue aujourd'hui</div>
+              ) : todayInts.map(i => (
+                <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid hsl(var(--border))' }}>
+                  <div style={{ width: 4, height: 36, borderRadius: 3, flexShrink: 0, background: priorityColor(i.priority) }} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{i.title}</div>
+                    <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginTop: 1 }}>{i.clients?.raison_sociale || '—'} • {i.type}</div>
+                  </div>
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <StatusBadge status={i.status} />
+                    <div style={{ fontSize: 11, color: 'hsl(var(--text3))', marginTop: 3 }}>{fDT(i.scheduled_at)}</div>
+                  </div>
+                  {i.priority === 'urgente' && <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'rgba(239,68,68,.12)', color: 'hsl(var(--destructive))', fontWeight: 700 }}>URGENT</span>}
                 </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <StatusBadge status={i.status} />
-                  <div style={{ fontSize: 11, color: 'hsl(var(--text3))', marginTop: 3 }}>{fDT(i.scheduled_at)}</div>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </div>
+
+          {/* Weekly overview */}
+          <div className="dash-charts-row">
+            <div className="g-card" style={{ padding: '16px 16px 8px' }}>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>Mes interventions par statut</div>
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={intStatusData} barCategoryGap="20%">
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(225 25% 12%)" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Bar dataKey="value" name="Nombre" radius={[6, 6, 0, 0]}>
+                    {intStatusData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Cette semaine ({weekInts.length})</div>
+              <div className="g-card">
+                {weekInts.length === 0 ? (
+                  <div style={{ padding: 24, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucune intervention cette semaine</div>
+                ) : weekInts.slice(0, 6).map(i => (
+                  <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', borderBottom: '1px solid hsl(var(--border))' }}>
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: i.status === 'en_cours' ? 'hsl(var(--warning))' : i.status === 'terminee' ? 'hsl(var(--success))' : 'hsl(var(--primary))' }} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{i.title}</div>
+                      <div style={{ fontSize: 11, color: 'hsl(var(--text3))' }}>{i.clients?.raison_sociale}</div>
+                    </div>
+                    <StatusBadge status={i.status} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* ──── Admin / Super Admin Dashboard ──── */}
+      {!isTech && (
+        <>
+          {/* Charts Row */}
+          <div className="dash-charts-row">
+            <div className="g-card" style={{ padding: '16px 16px 8px' }}>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>CA mensuel</div>
+              <ResponsiveContainer width="100%" height={220}>
+                <AreaChart data={monthlyData}>
+                  <defs>
+                    <linearGradient id="gradEncaisse" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={COLORS.success} stopOpacity={0.3} />
+                      <stop offset="95%" stopColor={COLORS.success} stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="gradAttente" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={COLORS.warning} stopOpacity={0.3} />
+                      <stop offset="95%" stopColor={COLORS.warning} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(225 25% 12%)" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} tickFormatter={v => v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v >= 1000 ? (v / 1000).toFixed(0) + 'K' : v} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area type="monotone" dataKey="Encaissé" stroke={COLORS.success} fill="url(#gradEncaisse)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="En attente" stroke={COLORS.warning} fill="url(#gradAttente)" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="g-card" style={{ padding: '16px 16px 8px' }}>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 14 }}>Interventions par statut</div>
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={intStatusData} barCategoryGap="20%">
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(225 25% 12%)" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Bar dataKey="value" name="Nombre" radius={[6, 6, 0, 0]}>
+                    {intStatusData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Second Charts Row + Recent */}
+          <div className="dash-charts-row2">
+            <div className="g-card" style={{ padding: '16px 16px 8px' }}>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>Répartition documents</div>
+              {docTypeData.length > 0 ? (
+                <ResponsiveContainer width="100%" height={220}>
+                  <PieChart>
+                    <Pie data={docTypeData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value" stroke="none">
+                      {docTypeData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                    </Pie>
+                    <Tooltip content={<CustomTooltip />} />
+                    <Legend iconType="circle" iconSize={8} formatter={(v: string) => <span style={{ fontSize: 12, color: 'hsl(222 24% 51%)' }}>{v}</span>} />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucun document</div>
+              )}
+            </div>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Interventions récentes</div>
+              <div className="g-card">
+                {recent.length === 0 ? (
+                  <div style={{ padding: 24, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucune intervention</div>
+                ) : recent.map(i => (
+                  <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid hsl(var(--border))' }}>
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: i.status === 'en_cours' ? 'hsl(var(--warning))' : i.status === 'terminee' ? 'hsl(var(--success))' : 'hsl(var(--primary))' }} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{i.title}</div>
+                      <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginTop: 1 }}>{i.clients?.raison_sociale || '—'}</div>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <StatusBadge status={i.status} />
+                      <div style={{ fontSize: 11, color: 'hsl(var(--text3))', marginTop: 3 }}>{fDT(i.scheduled_at)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Companies table (super admin only) */}
       {isSuper && companiesList.length > 0 && (
