@@ -150,6 +150,24 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
           </div>
         </div>
       )}
+
+      {confirmDelete && (
+        <div className="overlay" onClick={() => setConfirmDelete(null)}>
+          <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 420 }}>
+            <div className="modal-header">
+              <div className="modal-title">Confirmer la suppression</div>
+              <button className="icon-btn" onClick={() => setConfirmDelete(null)}><Ico n="x" size={16} /></button>
+            </div>
+            <p style={{ fontSize: 14, color: 'hsl(var(--text2))', lineHeight: 1.6, margin: '8px 0 16px' }}>
+              Êtes-vous sûr de vouloir supprimer le client <strong>{confirmDelete.raison_sociale}</strong> ? Cette action est irréversible et supprimera toutes les données associées.
+            </p>
+            <div className="modal-footer">
+              <button className="btn btn-ghost" onClick={() => setConfirmDelete(null)}>Annuler</button>
+              <button className="btn" style={{ background: 'hsl(var(--destructive))', color: '#fff' }} onClick={deleteClient}><Ico n="trash" size={13} /> Supprimer</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
