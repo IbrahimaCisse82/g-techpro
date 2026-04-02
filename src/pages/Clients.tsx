@@ -21,6 +21,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
   const [search, setSearch] = useState('');
   const [selectedClient, setSelectedClient] = useState<ClientRow | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<ClientRow | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [form, setForm] = useState({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' });
   const canEdit = ['super_admin', 'admin_entreprise'].includes(user.role);
 
@@ -74,7 +75,9 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
     toast.success('Export CSV téléchargé');
   };
 
-  const filtered = items.filter(c => !search || c.raison_sociale.toLowerCase().includes(search.toLowerCase()) || c.city?.toLowerCase().includes(search.toLowerCase()) || c.email?.toLowerCase().includes(search.toLowerCase()));
+  const filtered = items
+    .filter(c => statusFilter === 'all' ? true : statusFilter === 'active' ? c.is_active : !c.is_active)
+    .filter(c => !search || c.raison_sociale.toLowerCase().includes(search.toLowerCase()) || c.city?.toLowerCase().includes(search.toLowerCase()) || c.email?.toLowerCase().includes(search.toLowerCase()));
 
   if (selectedClient) return <ClientDetailPage client={selectedClient} user={user} onBack={() => { setSelectedClient(null); load(); }} />;
   if (loading) return <Loader />;
@@ -88,6 +91,11 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
             <input placeholder="Rechercher..." value={search} onChange={e => setSearch(e.target.value)}
               style={{ paddingLeft: 10, paddingRight: 10, height: 32, background: 'hsl(var(--surface2))', border: '1px solid hsl(var(--border2))', borderRadius: 7, color: 'hsl(var(--text))', fontFamily: "'Inter',sans-serif", fontSize: 13, outline: 'none', width: 180 }} />
           </div>
+          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as any)} className="form-select" style={{ height: 32, fontSize: 13, width: 'auto', minWidth: 110, padding: '0 8px' }}>
+            <option value="all">Tous</option>
+            <option value="active">Actifs</option>
+            <option value="inactive">Inactifs</option>
+          </select>
           <button className="btn btn-ghost btn-sm" onClick={exportCSV}><Ico n="download" size={13} /> CSV</button>
           {canEdit && <button className="btn btn-primary btn-sm" onClick={() => setModal(true)}><Ico n="plus" size={13} /> Nouveau client</button>}
         </div>
