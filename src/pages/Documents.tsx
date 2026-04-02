@@ -7,6 +7,7 @@ import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
+import { generateDocumentPDF } from '@/lib/pdfExport';
 
 interface Props { user: AppUser; }
 
