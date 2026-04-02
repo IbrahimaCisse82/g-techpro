@@ -87,6 +87,29 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     setDetailLines(data || []);
   };
 
+  const exportPDF = async (doc: DocumentRow) => {
+    const { data: lines } = await supabase.from('line_items').select('*').eq('document_id', doc.id);
+    const { data: client } = await supabase.from('clients').select('raison_sociale, email, phone, city').eq('id', doc.client_id).single();
+    generateDocumentPDF({
+      number: doc.number,
+      type: doc.type,
+      issue_date: doc.issue_date,
+      client_name: client?.raison_sociale || doc.clients?.raison_sociale || '—',
+      client_email: client?.email || '',
+      client_phone: client?.phone || '',
+      client_city: client?.city || '',
+      subtotal: doc.subtotal,
+      discount_amount: doc.discount_amount,
+      tax_rate: doc.tax_rate,
+      tax_amount: doc.tax_amount,
+      total: doc.total,
+      notes: doc.notes,
+      payment_status: doc.payment_status,
+      lines: (lines || []).map(l => ({ description: l.description, quantity: l.quantity, unit: l.unit, unit_price: l.unit_price })),
+    });
+    toast.success('PDF ouvert pour impression');
+  };
+
   const deleteDoc = async (doc: DocumentRow) => {
     if (!confirm(`Supprimer le document ${doc.number} ?`)) return;
     await supabase.from('line_items').delete().eq('document_id', doc.id);
