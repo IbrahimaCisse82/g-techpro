@@ -203,6 +203,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
               <td style={{ color: 'hsl(var(--text2))', fontSize: 12, whiteSpace: 'nowrap' }}>{fD(d.issue_date)}</td>
               <td>
                 <div style={{ display: 'flex', gap: 5 }}>
+                  <button className="icon-btn" title="Exporter PDF" onClick={() => exportPDF(d)}><Ico n="download" size={13} /></button>
                   <button className="btn btn-ghost btn-sm" onClick={() => openDetail(d)}>Voir →</button>
                   {d.type === 'devis' && d.payment_status !== 'accepte' && canCreate && (
                     <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--success))', fontSize: 11 }} onClick={() => convertToInvoice(d)}>→ Facture</button>
