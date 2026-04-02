@@ -49,6 +49,22 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
     load();
   };
 
+  const toggleActive = async (c: ClientRow) => {
+    const { error } = await supabase.from('clients').update({ is_active: !c.is_active }).eq('id', c.id);
+    if (error) { toast.error('Erreur: ' + error.message); return; }
+    toast.success(c.is_active ? 'Client désactivé' : 'Client réactivé ✅');
+    load();
+  };
+
+  const deleteClient = async () => {
+    if (!confirmDelete) return;
+    const { error } = await supabase.from('clients').delete().eq('id', confirmDelete.id);
+    if (error) { toast.error('Erreur: ' + error.message); return; }
+    toast.success('Client supprimé');
+    setConfirmDelete(null);
+    load();
+  };
+
   const exportCSV = () => {
     const headers = ['Raison sociale', 'Email', 'Téléphone', 'Ville', 'Catégorie', 'Score', 'Statut'];
     const rows = filtered.map(c => [c.raison_sociale, c.email || '', c.phone || '', c.city || '', c.category || '', c.score_rentabilite || 0, c.is_active ? 'Actif' : 'Suspendu']);
