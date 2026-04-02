@@ -112,6 +112,8 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
             <td>
               <div style={{ display: 'flex', gap: 5 }}>
                 {canEdit && <button className="icon-btn" title="Modifier" onClick={e => { e.stopPropagation(); setEditClient(c); setForm({ raison_sociale: c.raison_sociale, email: c.email, phone: c.phone, city: c.city, category: c.category, postal_code: c.postal_code }); setModal(true); }}><Ico n="edit" size={13} /></button>}
+                {canEdit && <button className="icon-btn" title={c.is_active ? 'Désactiver' : 'Réactiver'} onClick={e => { e.stopPropagation(); toggleActive(c); }}><Ico n={c.is_active ? 'eyeOff' : 'eye'} size={13} /></button>}
+                {canEdit && <button className="icon-btn" title="Supprimer" onClick={e => { e.stopPropagation(); setConfirmDelete(c); }} style={{ color: 'hsl(var(--destructive))' }}><Ico n="trash" size={13} /></button>}
                 <button className="btn btn-ghost btn-sm" onClick={() => setSelectedClient(c)}>Voir →</button>
               </div>
             </td>
