@@ -19,6 +19,15 @@ type InterventionRow = Tables<'interventions'> & {
 };
 type DocumentRow = Tables<'documents'>;
 type CompanyRow = Tables<'companies'>;
+type ProfileRow = Tables<'profiles'>;
+
+interface TechPerf {
+  name: string;
+  total: number;
+  done: number;
+  enCours: number;
+  avgHours: number | null;
+}
 
 const COLORS = {
   primary: 'hsl(220 90% 64%)',
@@ -60,6 +69,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
   const [docTypeData, setDocTypeData] = useState<PieEntry[]>([]);
   const [todayInts, setTodayInts] = useState<InterventionRow[]>([]);
   const [weekInts, setWeekInts] = useState<InterventionRow[]>([]);
+  const [techPerfs, setTechPerfs] = useState<TechPerf[]>([]);
   const isSuper = user.role === 'super_admin';
   const isTech = user.role === 'technicien';
   const isAdmin = user.role === 'admin_entreprise';
@@ -72,12 +82,14 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         { data: allInts },
         { data: allDocs },
         { data: comps },
+        { data: profiles },
       ] = await Promise.all([
         supabase.from('companies').select('*', { count: 'exact', head: true }),
         supabase.from('clients').select('id'),
         supabase.from('interventions').select('*, clients(raison_sociale)').order('scheduled_at', { ascending: false }),
         supabase.from('documents').select('*'),
         isSuper ? supabase.from('companies').select('*') : Promise.resolve({ data: [] as CompanyRow[] }),
+        supabase.from('profiles').select('user_id, first_name, last_name'),
       ]);
 
       const ints: InterventionRow[] = (isTech
@@ -150,6 +162,32 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
       setDocTypeData(Object.entries(typeCounts).map(([k, v]) => ({
         name: typeMap[k]?.label || k, value: v, color: typeMap[k]?.color || COLORS.info,
       })));
+
+      // Technician performance stats
+      const profileMap = new Map((profiles || []).map(p => [p.user_id, `${p.first_name} ${p.last_name}`.trim() || p.user_id]));
+      const techMap = new Map<string, { total: number; done: number; enCours: number; durations: number[] }>();
+      ints.forEach(i => {
+        if (!i.assigned_to) return;
+        if (!techMap.has(i.assigned_to)) techMap.set(i.assigned_to, { total: 0, done: 0, enCours: 0, durations: [] });
+        const t = techMap.get(i.assigned_to)!;
+        t.total++;
+        if (i.status === 'terminee') {
+          t.done++;
+          if (i.scheduled_at && i.completed_at) {
+            const hrs = (new Date(i.completed_at).getTime() - new Date(i.scheduled_at).getTime()) / 3600000;
+            if (hrs > 0) t.durations.push(hrs);
+          }
+        }
+        if (i.status === 'en_cours') t.enCours++;
+      });
+      const perfs: TechPerf[] = Array.from(techMap.entries()).map(([uid, d]) => ({
+        name: profileMap.get(uid) || 'Inconnu',
+        total: d.total,
+        done: d.done,
+        enCours: d.enCours,
+        avgHours: d.durations.length ? Math.round(d.durations.reduce((a, b) => a + b, 0) / d.durations.length * 10) / 10 : null,
+      })).sort((a, b) => b.done - a.done);
+      setTechPerfs(perfs);
 
       setLoading(false);
     };
@@ -369,6 +407,43 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
               </div>
             </div>
           </div>
+
+          {/* Technician Performance */}
+          {techPerfs.length > 0 && (
+            <div style={{ marginBottom: 18 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>📊 Performance par technicien</div>
+              <div className="dash-charts-row">
+                <div className="g-card" style={{ padding: '16px 16px 8px' }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: 'hsl(var(--text2))' }}>Interventions réalisées</div>
+                  <ResponsiveContainer width="100%" height={Math.max(180, techPerfs.length * 40)}>
+                    <BarChart data={techPerfs} layout="vertical" barCategoryGap="20%">
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(225 25% 12%)" horizontal={false} />
+                      <XAxis type="number" tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                      <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} width={100} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <Bar dataKey="done" name="Terminées" fill={COLORS.success} radius={[0, 6, 6, 0]} />
+                      <Bar dataKey="enCours" name="En cours" fill={COLORS.warning} radius={[0, 6, 6, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="g-card">
+                  <div style={{ padding: '14px 16px 8px', fontSize: 13, fontWeight: 600, color: 'hsl(var(--text2))' }}>Détail par technicien</div>
+                  <div className="table-wrap"><table>
+                    <thead><tr>{['Technicien', 'Total', 'Terminées', 'En cours', 'Temps moy.'].map(c => <th key={c}>{c}</th>)}</tr></thead>
+                    <tbody>{techPerfs.map(t => (
+                      <tr key={t.name}>
+                        <td style={{ fontWeight: 500 }}>{t.name}</td>
+                        <td>{t.total}</td>
+                        <td><span style={{ color: COLORS.success, fontWeight: 600 }}>{t.done}</span></td>
+                        <td><span style={{ color: COLORS.warning, fontWeight: 600 }}>{t.enCours}</span></td>
+                        <td>{t.avgHours != null ? `${t.avgHours}h` : '—'}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table></div>
+                </div>
+              </div>
+            </div>
+          )}
         </>
       )}
 
