@@ -19,6 +19,15 @@ type InterventionRow = Tables<'interventions'> & {
 };
 type DocumentRow = Tables<'documents'>;
 type CompanyRow = Tables<'companies'>;
+type ProfileRow = Tables<'profiles'>;
+
+interface TechPerf {
+  name: string;
+  total: number;
+  done: number;
+  enCours: number;
+  avgHours: number | null;
+}
 
 const COLORS = {
   primary: 'hsl(220 90% 64%)',
