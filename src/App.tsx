@@ -144,6 +144,7 @@ const AppContent: React.FC = () => {
       case 'finance': return <FinancePage user={user} />;
       case 'messages': return <MessagesPage user={user} />;
       case 'users': return <UsersPage user={user} />;
+      case 'activity': return <ActivityLogPage user={user} />;
       default: return <Dashboard user={user} />;
     }
   };
