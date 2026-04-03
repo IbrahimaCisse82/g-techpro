@@ -407,6 +407,43 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
               </div>
             </div>
           </div>
+
+          {/* Technician Performance */}
+          {techPerfs.length > 0 && (
+            <div style={{ marginBottom: 18 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>📊 Performance par technicien</div>
+              <div className="dash-charts-row">
+                <div className="g-card" style={{ padding: '16px 16px 8px' }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: 'hsl(var(--text2))' }}>Interventions réalisées</div>
+                  <ResponsiveContainer width="100%" height={Math.max(180, techPerfs.length * 40)}>
+                    <BarChart data={techPerfs} layout="vertical" barCategoryGap="20%">
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(225 25% 12%)" horizontal={false} />
+                      <XAxis type="number" tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                      <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: 'hsl(222 24% 51%)' }} axisLine={false} tickLine={false} width={100} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <Bar dataKey="done" name="Terminées" fill={COLORS.success} radius={[0, 6, 6, 0]} />
+                      <Bar dataKey="enCours" name="En cours" fill={COLORS.warning} radius={[0, 6, 6, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="g-card">
+                  <div style={{ padding: '14px 16px 8px', fontSize: 13, fontWeight: 600, color: 'hsl(var(--text2))' }}>Détail par technicien</div>
+                  <div className="table-wrap"><table>
+                    <thead><tr>{['Technicien', 'Total', 'Terminées', 'En cours', 'Temps moy.'].map(c => <th key={c}>{c}</th>)}</tr></thead>
+                    <tbody>{techPerfs.map(t => (
+                      <tr key={t.name}>
+                        <td style={{ fontWeight: 500 }}>{t.name}</td>
+                        <td>{t.total}</td>
+                        <td><span style={{ color: COLORS.success, fontWeight: 600 }}>{t.done}</span></td>
+                        <td><span style={{ color: COLORS.warning, fontWeight: 600 }}>{t.enCours}</span></td>
+                        <td>{t.avgHours != null ? `${t.avgHours}h` : '—'}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table></div>
+                </div>
+              </div>
+            </div>
+          )}
         </>
       )}
 
