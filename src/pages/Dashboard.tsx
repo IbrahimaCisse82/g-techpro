@@ -82,12 +82,14 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         { data: allInts },
         { data: allDocs },
         { data: comps },
+        { data: profiles },
       ] = await Promise.all([
         supabase.from('companies').select('*', { count: 'exact', head: true }),
         supabase.from('clients').select('id'),
         supabase.from('interventions').select('*, clients(raison_sociale)').order('scheduled_at', { ascending: false }),
         supabase.from('documents').select('*'),
         isSuper ? supabase.from('companies').select('*') : Promise.resolve({ data: [] as CompanyRow[] }),
+        supabase.from('profiles').select('user_id, first_name, last_name'),
       ]);
 
       const ints: InterventionRow[] = (isTech
