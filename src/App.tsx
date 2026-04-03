@@ -15,8 +15,9 @@ import FinancePage from '@/pages/Finance';
 import MessagesPage from '@/pages/Messages';
 import UsersPage from '@/pages/Users';
 import CompaniesPage from '@/pages/Companies';
+import ActivityLogPage from '@/pages/ActivityLog';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
@@ -114,6 +115,7 @@ const AppContent: React.FC = () => {
     ...(!isTech && !isAssistant ? [{ id: 'finance' as PageId, icon: 'finance', label: 'Finances', sec: 'Gestion' }] : []),
     { id: 'messages', icon: 'messages', label: 'Messagerie', sec: 'Communication' },
     ...(isSuper || isAdmin ? [{ id: 'users' as PageId, icon: 'users', label: 'Utilisateurs', sec: 'Admin' }] : []),
+    ...(isSuper || isAdmin ? [{ id: 'activity' as PageId, icon: 'activity', label: 'Historique', sec: 'Admin' }] : []),
   ];
 
   const secs = [...new Set(NAV.map(n => n.sec))];
@@ -123,8 +125,8 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'clients', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users'],
-    admin_entreprise: ['dashboard', 'clients', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users'],
+    super_admin: ['dashboard', 'companies', 'clients', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users', 'activity'],
+    admin_entreprise: ['dashboard', 'clients', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users', 'activity'],
     assistant: ['dashboard', 'clients', 'interventions', 'documents', 'calendar', 'messages'],
     technicien: ['dashboard', 'interventions', 'calendar', 'messages'],
   };
@@ -142,6 +144,7 @@ const AppContent: React.FC = () => {
       case 'finance': return <FinancePage user={user} />;
       case 'messages': return <MessagesPage user={user} />;
       case 'users': return <UsersPage user={user} />;
+      case 'activity': return <ActivityLogPage user={user} />;
       default: return <Dashboard user={user} />;
     }
   };
