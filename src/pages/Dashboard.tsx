@@ -69,6 +69,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
   const [docTypeData, setDocTypeData] = useState<PieEntry[]>([]);
   const [todayInts, setTodayInts] = useState<InterventionRow[]>([]);
   const [weekInts, setWeekInts] = useState<InterventionRow[]>([]);
+  const [techPerfs, setTechPerfs] = useState<TechPerf[]>([]);
   const isSuper = user.role === 'super_admin';
   const isTech = user.role === 'technicien';
   const isAdmin = user.role === 'admin_entreprise';
