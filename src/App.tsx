@@ -115,6 +115,7 @@ const AppContent: React.FC = () => {
     ...(!isTech && !isAssistant ? [{ id: 'finance' as PageId, icon: 'finance', label: 'Finances', sec: 'Gestion' }] : []),
     { id: 'messages', icon: 'messages', label: 'Messagerie', sec: 'Communication' },
     ...(isSuper || isAdmin ? [{ id: 'users' as PageId, icon: 'users', label: 'Utilisateurs', sec: 'Admin' }] : []),
+    ...(isSuper || isAdmin ? [{ id: 'activity' as PageId, icon: 'activity', label: 'Historique', sec: 'Admin' }] : []),
   ];
 
   const secs = [...new Set(NAV.map(n => n.sec))];
