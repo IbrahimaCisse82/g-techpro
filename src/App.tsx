@@ -15,8 +15,9 @@ import FinancePage from '@/pages/Finance';
 import MessagesPage from '@/pages/Messages';
 import UsersPage from '@/pages/Users';
 import CompaniesPage from '@/pages/Companies';
+import ActivityLogPage from '@/pages/ActivityLog';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
