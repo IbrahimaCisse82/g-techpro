@@ -163,6 +163,32 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         name: typeMap[k]?.label || k, value: v, color: typeMap[k]?.color || COLORS.info,
       })));
 
+      // Technician performance stats
+      const profileMap = new Map((profiles || []).map(p => [p.user_id, `${p.first_name} ${p.last_name}`.trim() || p.user_id]));
+      const techMap = new Map<string, { total: number; done: number; enCours: number; durations: number[] }>();
+      ints.forEach(i => {
+        if (!i.assigned_to) return;
+        if (!techMap.has(i.assigned_to)) techMap.set(i.assigned_to, { total: 0, done: 0, enCours: 0, durations: [] });
+        const t = techMap.get(i.assigned_to)!;
+        t.total++;
+        if (i.status === 'terminee') {
+          t.done++;
+          if (i.scheduled_at && i.completed_at) {
+            const hrs = (new Date(i.completed_at).getTime() - new Date(i.scheduled_at).getTime()) / 3600000;
+            if (hrs > 0) t.durations.push(hrs);
+          }
+        }
+        if (i.status === 'en_cours') t.enCours++;
+      });
+      const perfs: TechPerf[] = Array.from(techMap.entries()).map(([uid, d]) => ({
+        name: profileMap.get(uid) || 'Inconnu',
+        total: d.total,
+        done: d.done,
+        enCours: d.enCours,
+        avgHours: d.durations.length ? Math.round(d.durations.reduce((a, b) => a + b, 0) / d.durations.length * 10) / 10 : null,
+      })).sort((a, b) => b.done - a.done);
+      setTechPerfs(perfs);
+
       setLoading(false);
     };
     load();
