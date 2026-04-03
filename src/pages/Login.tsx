@@ -102,6 +102,30 @@ const LoginPage: React.FC = () => {
                 ? (isForgot ? 'Envoi...' : isSignUp ? 'Création...' : 'Connexion...')
                 : (isForgot ? 'Envoyer le lien' : isSignUp ? 'Créer un compte' : 'Se connecter')}
             </button>
+
+            {!isSignUp && !isForgot && (
+              <button
+                style={{
+                  width: '100%', padding: '10px 0', marginBottom: 12,
+                  background: 'linear-gradient(135deg, rgba(99,102,241,.15), rgba(79,142,247,.15))',
+                  border: '1px solid rgba(99,102,241,.3)', borderRadius: 8,
+                  color: 'hsl(var(--accent))', fontWeight: 600, fontSize: 13,
+                  cursor: loading ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                }}
+                disabled={loading}
+                onClick={async () => {
+                  setLoading(true); setErr('');
+                  const { error } = await signIn('demo@gtechpro.com', 'demo1234');
+                  if (error) setErr('Compte démo indisponible. Créez-le d\'abord via l\'inscription.');
+                  else toast.success('Bienvenue en mode démo !');
+                  setLoading(false);
+                }}
+              >
+                🚀 Accès Démo (Admin)
+              </button>
+            )}
+
             <div style={{ textAlign: 'center', fontSize: 13, display: 'flex', flexDirection: 'column', gap: 6 }}>
               {!isForgot && (
                 <button 
