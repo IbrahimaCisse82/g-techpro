@@ -139,10 +139,10 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'clients', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users', 'activity'],
-    admin_entreprise: ['dashboard', 'clients', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users', 'activity'],
-    assistant: ['dashboard', 'clients', 'interventions', 'documents', 'calendar', 'messages'],
-    technicien: ['dashboard', 'interventions', 'calendar', 'messages'],
+    super_admin: ['dashboard', 'companies', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users', 'activity'],
+    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users', 'activity'],
+    assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'messages'],
+    technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'messages'],
   };
   const allowed = ALLOWED[user.role] || ['dashboard'];
   const safePage = allowed.includes(page) ? page : 'dashboard';
