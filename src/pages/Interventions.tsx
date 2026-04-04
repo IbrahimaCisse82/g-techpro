@@ -150,7 +150,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
       <div className="g-card">
         {filtered.length === 0 ? <div style={{ padding: 32, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucune intervention</div>
           : <div className="table-wrap"><table>
-            <thead><tr>{['Titre', 'Client', 'Technicien', 'Type', 'Statut', 'Priorité', 'Date', ''].map(c => <th key={c}>{c}</th>)}</tr></thead>
+            <thead><tr>{['Titre', 'Client', 'Technicien', 'Service', 'Statut', 'Priorité', 'Date', ''].map(c => <th key={c}>{c}</th>)}</tr></thead>
             <tbody>{filtered.map(i => (
               <tr key={i.id}>
                 <td><div style={{ fontWeight: 700, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.title}</div></td>
