@@ -258,6 +258,22 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
             </div>
             {detailDoc.notes && <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginBottom: 14, padding: '8px 12px', background: 'hsl(var(--surface2))', borderRadius: 6 }}>{detailDoc.notes}</div>}
 
+            {detailDoc.type === 'devis' && (
+              <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+                <span style={{ fontSize: 12, color: 'hsl(var(--text3))', lineHeight: '28px' }}>Statut devis:</span>
+                {(['en_attente', 'accepte', 'refuse'] as const).map(s => (
+                  <button key={s} className={`filter-btn${detailDoc.payment_status === s ? ' active' : ''}`} style={{ fontSize: 11 }} onClick={() => changePaymentStatus(detailDoc, s)}>
+                    {{ en_attente: 'En attente', accepte: 'Accepté', refuse: 'Refusé' }[s]}
+                  </button>
+                ))}
+                {detailDoc.payment_status !== 'accepte' && canCreate && (
+                  <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--info))', marginLeft: 8 }} onClick={() => generateValidationLink(detailDoc)}>
+                    <Ico n="link" size={12} /> Copier lien validation
+                  </button>
+                )}
+              </div>
+            )}
+
             {detailDoc.type === 'facture' && (
               <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
                 <span style={{ fontSize: 12, color: 'hsl(var(--text3))', lineHeight: '28px' }}>Statut paiement:</span>
