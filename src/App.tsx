@@ -122,6 +122,7 @@ const AppContent: React.FC = () => {
     { id: 'dashboard', icon: 'dashboard', label: 'Tableau de bord', sec: 'Principal' },
     ...(isSuper ? [{ id: 'companies' as PageId, icon: 'companies', label: 'Entreprises', sec: 'Principal' }] : []),
     ...(!isTech ? [{ id: 'clients' as PageId, icon: 'clients', label: 'Clients', sec: 'Gestion' }] : []),
+    { id: 'demandes' as PageId, icon: 'inbox', label: 'Demandes', sec: 'Gestion' },
     { id: 'interventions', icon: 'interventions', label: 'Interventions', sec: 'Gestion' },
     ...(!isTech ? [{ id: 'documents' as PageId, icon: 'documents', label: 'Documents', sec: 'Gestion' }] : []),
     { id: 'calendar', icon: 'calendar', label: 'Planning', sec: 'Gestion' },
