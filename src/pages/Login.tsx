@@ -116,9 +116,23 @@ const LoginPage: React.FC = () => {
                 disabled={loading}
                 onClick={async () => {
                   setLoading(true); setErr('');
-                  const { error } = await signIn('demo@gtechpro.com', 'demo1234');
-                  if (error) setErr('Compte démo indisponible. Créez-le d\'abord via l\'inscription.');
-                  else toast.success('Bienvenue en mode démo !');
+                  const demoEmail = 'demo@gtechpro.com';
+                  const demoPass = 'demo1234';
+                  let res = await signIn(demoEmail, demoPass);
+                  if (res.error) {
+                    // Auto-create demo account
+                    const { error: signUpErr } = await supabase.auth.signUp({
+                      email: demoEmail,
+                      password: demoPass,
+                      options: { data: { first_name: 'Admin', last_name: 'Démo', company_id: 'a0000000-0000-0000-0000-000000000001', role: 'super_admin' } },
+                    });
+                    if (signUpErr) { setErr(signUpErr.message); setLoading(false); return; }
+                    // Sign out then sign in fresh
+                    await supabase.auth.signOut();
+                    res = await signIn(demoEmail, demoPass);
+                    if (res.error) { setErr('Erreur de connexion démo'); setLoading(false); return; }
+                  }
+                  toast.success('Bienvenue en mode démo !');
                   setLoading(false);
                 }}
               >
