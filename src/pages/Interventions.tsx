@@ -102,10 +102,11 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
       client_id: form.client_id, assigned_to: form.assigned_to || null,
       description: form.description, scheduled_at: form.scheduled_at || null,
       company_id: user.company_id,
+      service_type: form.service_type as any,
     });
     if (error) { toast.error('Erreur: ' + error.message); return; }
     toast.success('Intervention planifiée'); setModal(false);
-    setForm({ title: '', type: 'Maintenance', priority: 'normale', client_id: '', assigned_to: '', description: '', scheduled_at: '' });
+    setForm({ title: '', type: 'Maintenance', priority: 'normale', client_id: '', assigned_to: '', description: '', scheduled_at: '', service_type: 'depannage' });
     load();
   };
 
