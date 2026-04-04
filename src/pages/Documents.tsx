@@ -129,6 +129,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
       tax_amount: doc.tax_amount, total: doc.total, discount_amount: doc.discount_amount,
       notes: `Converti depuis ${doc.number}. ${doc.notes || ''}`,
       issue_date: new Date().toISOString().slice(0, 10),
+      intervention_id: (doc as any).intervention_id || null,
     }).select().single();
     if (error || !newDoc) { toast.error('Erreur: ' + (error?.message || '')); return; }
 
@@ -140,6 +141,16 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     await supabase.from('documents').update({ payment_status: 'accepte' as any }).eq('id', doc.id);
     toast.success(`Facture ${facNum} créée depuis le devis`);
     setDetailDoc(null);
+    load();
+  };
+
+  const generateValidationLink = async (doc: DocumentRow) => {
+    const token = crypto.randomUUID();
+    const { error } = await supabase.from('documents').update({ validation_token: token } as any).eq('id', doc.id);
+    if (error) { toast.error('Erreur: ' + error.message); return; }
+    const link = `${window.location.origin}?token=${token}`;
+    await navigator.clipboard.writeText(link);
+    toast.success('Lien de validation copié dans le presse-papier !');
     load();
   };
 
@@ -206,7 +217,10 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
                   <button className="icon-btn" title="Exporter PDF" onClick={() => exportPDF(d)}><Ico n="download" size={13} /></button>
                   <button className="btn btn-ghost btn-sm" onClick={() => openDetail(d)}>Voir →</button>
                   {d.type === 'devis' && d.payment_status !== 'accepte' && canCreate && (
-                    <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--success))', fontSize: 11 }} onClick={() => convertToInvoice(d)}>→ Facture</button>
+                    <>
+                      <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--info))', fontSize: 11 }} onClick={() => generateValidationLink(d)} title="Copier le lien de validation"><Ico n="link" size={11} /> Lien</button>
+                      <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--success))', fontSize: 11 }} onClick={() => convertToInvoice(d)}>→ Facture</button>
+                    </>
                   )}
                 </div>
               </td>
@@ -243,6 +257,22 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
               <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: 15, color: 'hsl(var(--primary))' }}>TOTAL TTC<span>{fC(detailDoc.total)}</span></div>
             </div>
             {detailDoc.notes && <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginBottom: 14, padding: '8px 12px', background: 'hsl(var(--surface2))', borderRadius: 6 }}>{detailDoc.notes}</div>}
+
+            {detailDoc.type === 'devis' && (
+              <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+                <span style={{ fontSize: 12, color: 'hsl(var(--text3))', lineHeight: '28px' }}>Statut devis:</span>
+                {(['en_attente', 'accepte', 'refuse'] as const).map(s => (
+                  <button key={s} className={`filter-btn${detailDoc.payment_status === s ? ' active' : ''}`} style={{ fontSize: 11 }} onClick={() => changePaymentStatus(detailDoc, s)}>
+                    {{ en_attente: 'En attente', accepte: 'Accepté', refuse: 'Refusé' }[s]}
+                  </button>
+                ))}
+                {detailDoc.payment_status !== 'accepte' && canCreate && (
+                  <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--info))', marginLeft: 8 }} onClick={() => generateValidationLink(detailDoc)}>
+                    <Ico n="link" size={12} /> Copier lien validation
+                  </button>
+                )}
+              </div>
+            )}
 
             {detailDoc.type === 'facture' && (
               <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>

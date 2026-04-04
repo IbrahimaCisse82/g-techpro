@@ -184,6 +184,7 @@ export type Database = {
           created_at: string
           discount_amount: number
           id: string
+          intervention_id: string | null
           issue_date: string
           notes: string | null
           number: string
@@ -195,6 +196,8 @@ export type Database = {
           total: number
           type: Database["public"]["Enums"]["document_type"]
           updated_at: string
+          validated_at: string | null
+          validation_token: string | null
         }
         Insert: {
           client_id: string
@@ -202,6 +205,7 @@ export type Database = {
           created_at?: string
           discount_amount?: number
           id?: string
+          intervention_id?: string | null
           issue_date?: string
           notes?: string | null
           number: string
@@ -213,6 +217,8 @@ export type Database = {
           total?: number
           type?: Database["public"]["Enums"]["document_type"]
           updated_at?: string
+          validated_at?: string | null
+          validation_token?: string | null
         }
         Update: {
           client_id?: string
@@ -220,6 +226,7 @@ export type Database = {
           created_at?: string
           discount_amount?: number
           id?: string
+          intervention_id?: string | null
           issue_date?: string
           notes?: string | null
           number?: string
@@ -231,6 +238,8 @@ export type Database = {
           total?: number
           type?: Database["public"]["Enums"]["document_type"]
           updated_at?: string
+          validated_at?: string | null
+          validation_token?: string | null
         }
         Relationships: [
           {
@@ -247,6 +256,13 @@ export type Database = {
             referencedRelation: "companies"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "documents_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
         ]
       }
       interventions: {
@@ -261,6 +277,7 @@ export type Database = {
           priority: Database["public"]["Enums"]["intervention_priority"]
           rapport_json: Json | null
           scheduled_at: string | null
+          service_type: Database["public"]["Enums"]["service_type"]
           status: Database["public"]["Enums"]["intervention_status"]
           title: string
           type: string
@@ -277,6 +294,7 @@ export type Database = {
           priority?: Database["public"]["Enums"]["intervention_priority"]
           rapport_json?: Json | null
           scheduled_at?: string | null
+          service_type?: Database["public"]["Enums"]["service_type"]
           status?: Database["public"]["Enums"]["intervention_status"]
           title: string
           type?: string
@@ -293,6 +311,7 @@ export type Database = {
           priority?: Database["public"]["Enums"]["intervention_priority"]
           rapport_json?: Json | null
           scheduled_at?: string | null
+          service_type?: Database["public"]["Enums"]["service_type"]
           status?: Database["public"]["Enums"]["intervention_status"]
           title?: string
           type?: string
@@ -517,8 +536,14 @@ export type Database = {
       document_status: "brouillon" | "envoye" | "valide" | "annule"
       document_type: "facture" | "devis" | "avoir"
       intervention_priority: "normale" | "haute" | "urgente"
-      intervention_status: "planifiee" | "en_cours" | "terminee" | "annulee"
+      intervention_status:
+        | "demande"
+        | "planifiee"
+        | "en_cours"
+        | "terminee"
+        | "annulee"
       payment_status: "en_attente" | "paye" | "accepte" | "refuse" | "retard"
+      service_type: "diagnostic" | "depannage"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -650,8 +675,15 @@ export const Constants = {
       document_status: ["brouillon", "envoye", "valide", "annule"],
       document_type: ["facture", "devis", "avoir"],
       intervention_priority: ["normale", "haute", "urgente"],
-      intervention_status: ["planifiee", "en_cours", "terminee", "annulee"],
+      intervention_status: [
+        "demande",
+        "planifiee",
+        "en_cours",
+        "terminee",
+        "annulee",
+      ],
       payment_status: ["en_attente", "paye", "accepte", "refuse", "retard"],
+      service_type: ["diagnostic", "depannage"],
     },
   },
 } as const

@@ -16,8 +16,10 @@ import MessagesPage from '@/pages/Messages';
 import UsersPage from '@/pages/Users';
 import CompaniesPage from '@/pages/Companies';
 import ActivityLogPage from '@/pages/ActivityLog';
+import DemandesPage from '@/pages/Demandes';
+import ValidateDevisPage from '@/pages/ValidateDevis';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
@@ -98,6 +100,17 @@ const AppContent: React.FC = () => {
   const navTo = (pg: PageId) => setPage(pg);
 
   if (loading) return <div className="flex items-center justify-center h-dvh"><Loader /></div>;
+
+  // Public devis validation page
+  if (window.location.search.includes('token=') && window.location.pathname === '/validate-devis') {
+    return <><ValidateDevisPage /><Toasts /></>;
+  }
+  // Also check for hash-based routing
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.has('token')) {
+    return <><ValidateDevisPage /><Toasts /></>;
+  }
+
   if (!user) return <><LoginPage /><Toasts /></>;
 
   const isSuper = user.role === 'super_admin';
@@ -109,6 +122,7 @@ const AppContent: React.FC = () => {
     { id: 'dashboard', icon: 'dashboard', label: 'Tableau de bord', sec: 'Principal' },
     ...(isSuper ? [{ id: 'companies' as PageId, icon: 'companies', label: 'Entreprises', sec: 'Principal' }] : []),
     ...(!isTech ? [{ id: 'clients' as PageId, icon: 'clients', label: 'Clients', sec: 'Gestion' }] : []),
+    { id: 'demandes' as PageId, icon: 'inbox', label: 'Demandes', sec: 'Gestion' },
     { id: 'interventions', icon: 'interventions', label: 'Interventions', sec: 'Gestion' },
     ...(!isTech ? [{ id: 'documents' as PageId, icon: 'documents', label: 'Documents', sec: 'Gestion' }] : []),
     { id: 'calendar', icon: 'calendar', label: 'Planning', sec: 'Gestion' },
@@ -125,10 +139,10 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'clients', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users', 'activity'],
-    admin_entreprise: ['dashboard', 'clients', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users', 'activity'],
-    assistant: ['dashboard', 'clients', 'interventions', 'documents', 'calendar', 'messages'],
-    technicien: ['dashboard', 'interventions', 'calendar', 'messages'],
+    super_admin: ['dashboard', 'companies', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users', 'activity'],
+    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'finance', 'messages', 'users', 'activity'],
+    assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'messages'],
+    technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'messages'],
   };
   const allowed = ALLOWED[user.role] || ['dashboard'];
   const safePage = allowed.includes(page) ? page : 'dashboard';
@@ -138,6 +152,7 @@ const AppContent: React.FC = () => {
       case 'dashboard': return <Dashboard user={user} />;
       case 'companies': return <CompaniesPage user={user} />;
       case 'clients': return <ClientsPage user={user} />;
+      case 'demandes': return <DemandesPage user={user} />;
       case 'interventions': return <InterventionsPage user={user} />;
       case 'documents': return <DocumentsPage user={user} />;
       case 'calendar': return <CalendarPage user={user} />;

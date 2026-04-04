@@ -43,7 +43,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   const [rapportModal, setRapportModal] = useState<InterventionRow | null>(null);
   const [rapportStep, setRapportStep] = useState(1);
   const [rapport, setRapport] = useState<RapportData>({ travaux_effectues: '', pieces_changees: '', observations: '', duree_heures: 1, type_resolution: '', satisfaction: null, signature_client: false });
-  const [form, setForm] = useState({ title: '', type: 'Maintenance', priority: 'normale' as string, client_id: '', assigned_to: '', description: '', scheduled_at: '' });
+  const [form, setForm] = useState({ title: '', type: 'Maintenance', priority: 'normale' as string, client_id: '', assigned_to: '', description: '', scheduled_at: '', service_type: 'depannage' as string });
   const canCreate = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
 
   const load = useCallback(async () => {
@@ -102,10 +102,11 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
       client_id: form.client_id, assigned_to: form.assigned_to || null,
       description: form.description, scheduled_at: form.scheduled_at || null,
       company_id: user.company_id,
+      service_type: form.service_type as any,
     });
     if (error) { toast.error('Erreur: ' + error.message); return; }
     toast.success('Intervention planifiée'); setModal(false);
-    setForm({ title: '', type: 'Maintenance', priority: 'normale', client_id: '', assigned_to: '', description: '', scheduled_at: '' });
+    setForm({ title: '', type: 'Maintenance', priority: 'normale', client_id: '', assigned_to: '', description: '', scheduled_at: '', service_type: 'depannage' });
     load();
   };
 
@@ -119,7 +120,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   };
 
   const FILTERS = [{ k: 'all', l: 'Toutes' }, { k: 'planifiee', l: 'Planifiées' }, { k: 'en_cours', l: 'En cours' }, { k: 'terminee', l: 'Terminées' }, { k: 'annulee', l: 'Annulées' }];
-  const filtered = filter === 'all' ? items : items.filter(i => i.status === filter);
+  const filtered = filter === 'all' ? items.filter(i => i.status !== 'demande') : items.filter(i => i.status === filter);
   const STEPS = ['Travaux', 'Matériaux', 'Signature'];
 
   if (loading) return <Loader />;
@@ -149,13 +150,13 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
       <div className="g-card">
         {filtered.length === 0 ? <div style={{ padding: 32, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>Aucune intervention</div>
           : <div className="table-wrap"><table>
-            <thead><tr>{['Titre', 'Client', 'Technicien', 'Type', 'Statut', 'Priorité', 'Date', ''].map(c => <th key={c}>{c}</th>)}</tr></thead>
+            <thead><tr>{['Titre', 'Client', 'Technicien', 'Service', 'Statut', 'Priorité', 'Date', ''].map(c => <th key={c}>{c}</th>)}</tr></thead>
             <tbody>{filtered.map(i => (
               <tr key={i.id}>
                 <td><div style={{ fontWeight: 700, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.title}</div></td>
                 <td style={{ color: 'hsl(var(--text2))', whiteSpace: 'nowrap' }}>{i.clients?.raison_sociale || '—'}</td>
                 <td style={{ color: 'hsl(var(--text2))', whiteSpace: 'nowrap', fontSize: 12.5 }}>{i.profiles ? i.profiles.first_name + ' ' + i.profiles.last_name : '—'}</td>
-                <td><span className="tag">{i.type}</span></td>
+                <td><span className={`badge ${(i as any).service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>{(i as any).service_type === 'diagnostic' ? '🔍 Diag.' : '🔧 Dépan.'}</span></td>
                 <td><StatusBadge status={i.status} pulse={i.status === 'en_cours'} /></td>
                 <td><span className={`badge ${i.priority === 'urgente' ? 'b-red' : i.priority === 'haute' ? 'b-yellow' : 'b-gray'}`}>{i.priority || 'normale'}</span></td>
                 <td style={{ color: 'hsl(var(--text2))', fontSize: 12, whiteSpace: 'nowrap' }}>{fDT(i.scheduled_at)}</td>
@@ -174,8 +175,8 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                 <div className="modal-title">{detailModal.title}</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
                   <StatusBadge status={detailModal.status} pulse={detailModal.status === 'en_cours'} />
+                  <span className={`badge ${(detailModal as any).service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>{(detailModal as any).service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}</span>
                   <span className={`badge ${detailModal.priority === 'urgente' ? 'b-red' : detailModal.priority === 'haute' ? 'b-yellow' : 'b-gray'}`}>{detailModal.priority || 'normale'}</span>
-                  <span className="tag">{detailModal.type}</span>
                 </div>
               </div>
               <button className="icon-btn" onClick={() => setDetailModal(null)}><Ico n="x" size={16} /></button>
