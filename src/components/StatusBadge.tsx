@@ -21,6 +21,7 @@ const BADGE_MAP: Record<string, [string, string]> = {
   refuse: ['b-red', 'Refusé'],
   retard: ['b-red', 'En retard'],
   en_attente: ['b-yellow', 'En attente'],
+  demande: ['b-cyan', 'Nouvelle demande'],
 };
 
 interface StatusBadgeProps {
