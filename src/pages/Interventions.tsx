@@ -175,8 +175,8 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                 <div className="modal-title">{detailModal.title}</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
                   <StatusBadge status={detailModal.status} pulse={detailModal.status === 'en_cours'} />
+                  <span className={`badge ${(detailModal as any).service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>{(detailModal as any).service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}</span>
                   <span className={`badge ${detailModal.priority === 'urgente' ? 'b-red' : detailModal.priority === 'haute' ? 'b-yellow' : 'b-gray'}`}>{detailModal.priority || 'normale'}</span>
-                  <span className="tag">{detailModal.type}</span>
                 </div>
               </div>
               <button className="icon-btn" onClick={() => setDetailModal(null)}><Ico n="x" size={16} /></button>
