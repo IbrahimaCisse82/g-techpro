@@ -129,6 +129,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
       tax_amount: doc.tax_amount, total: doc.total, discount_amount: doc.discount_amount,
       notes: `Converti depuis ${doc.number}. ${doc.notes || ''}`,
       issue_date: new Date().toISOString().slice(0, 10),
+      intervention_id: (doc as any).intervention_id || null,
     }).select().single();
     if (error || !newDoc) { toast.error('Erreur: ' + (error?.message || '')); return; }
 
@@ -140,6 +141,16 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     await supabase.from('documents').update({ payment_status: 'accepte' as any }).eq('id', doc.id);
     toast.success(`Facture ${facNum} créée depuis le devis`);
     setDetailDoc(null);
+    load();
+  };
+
+  const generateValidationLink = async (doc: DocumentRow) => {
+    const token = crypto.randomUUID();
+    const { error } = await supabase.from('documents').update({ validation_token: token } as any).eq('id', doc.id);
+    if (error) { toast.error('Erreur: ' + error.message); return; }
+    const link = `${window.location.origin}?token=${token}`;
+    await navigator.clipboard.writeText(link);
+    toast.success('Lien de validation copié dans le presse-papier !');
     load();
   };
 
