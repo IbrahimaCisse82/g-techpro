@@ -43,7 +43,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   const [rapportModal, setRapportModal] = useState<InterventionRow | null>(null);
   const [rapportStep, setRapportStep] = useState(1);
   const [rapport, setRapport] = useState<RapportData>({ travaux_effectues: '', pieces_changees: '', observations: '', duree_heures: 1, type_resolution: '', satisfaction: null, signature_client: false });
-  const [form, setForm] = useState({ title: '', type: 'Maintenance', priority: 'normale' as string, client_id: '', assigned_to: '', description: '', scheduled_at: '' });
+  const [form, setForm] = useState({ title: '', type: 'Maintenance', priority: 'normale' as string, client_id: '', assigned_to: '', description: '', scheduled_at: '', service_type: 'depannage' as string });
   const canCreate = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
 
   const load = useCallback(async () => {
