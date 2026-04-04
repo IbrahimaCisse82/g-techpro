@@ -217,7 +217,10 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
                   <button className="icon-btn" title="Exporter PDF" onClick={() => exportPDF(d)}><Ico n="download" size={13} /></button>
                   <button className="btn btn-ghost btn-sm" onClick={() => openDetail(d)}>Voir →</button>
                   {d.type === 'devis' && d.payment_status !== 'accepte' && canCreate && (
-                    <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--success))', fontSize: 11 }} onClick={() => convertToInvoice(d)}>→ Facture</button>
+                    <>
+                      <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--info))', fontSize: 11 }} onClick={() => generateValidationLink(d)} title="Copier le lien de validation"><Ico n="link" size={11} /> Lien</button>
+                      <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--success))', fontSize: 11 }} onClick={() => convertToInvoice(d)}>→ Facture</button>
+                    </>
                   )}
                 </div>
               </td>
