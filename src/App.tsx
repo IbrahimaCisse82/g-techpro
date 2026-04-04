@@ -152,6 +152,7 @@ const AppContent: React.FC = () => {
       case 'dashboard': return <Dashboard user={user} />;
       case 'companies': return <CompaniesPage user={user} />;
       case 'clients': return <ClientsPage user={user} />;
+      case 'demandes': return <DemandesPage user={user} />;
       case 'interventions': return <InterventionsPage user={user} />;
       case 'documents': return <DocumentsPage user={user} />;
       case 'calendar': return <CalendarPage user={user} />;
