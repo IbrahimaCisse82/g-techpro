@@ -120,7 +120,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   };
 
   const FILTERS = [{ k: 'all', l: 'Toutes' }, { k: 'planifiee', l: 'Planifiées' }, { k: 'en_cours', l: 'En cours' }, { k: 'terminee', l: 'Terminées' }, { k: 'annulee', l: 'Annulées' }];
-  const filtered = filter === 'all' ? items : items.filter(i => i.status === filter);
+  const filtered = filter === 'all' ? items.filter(i => i.status !== 'demande') : items.filter(i => i.status === filter);
   const STEPS = ['Travaux', 'Matériaux', 'Signature'];
 
   if (loading) return <Loader />;
