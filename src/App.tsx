@@ -16,8 +16,10 @@ import MessagesPage from '@/pages/Messages';
 import UsersPage from '@/pages/Users';
 import CompaniesPage from '@/pages/Companies';
 import ActivityLogPage from '@/pages/ActivityLog';
+import DemandesPage from '@/pages/Demandes';
+import ValidateDevisPage from '@/pages/ValidateDevis';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
