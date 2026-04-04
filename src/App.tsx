@@ -100,6 +100,17 @@ const AppContent: React.FC = () => {
   const navTo = (pg: PageId) => setPage(pg);
 
   if (loading) return <div className="flex items-center justify-center h-dvh"><Loader /></div>;
+
+  // Public devis validation page
+  if (window.location.search.includes('token=') && window.location.pathname === '/validate-devis') {
+    return <><ValidateDevisPage /><Toasts /></>;
+  }
+  // Also check for hash-based routing
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.has('token')) {
+    return <><ValidateDevisPage /><Toasts /></>;
+  }
+
   if (!user) return <><LoginPage /><Toasts /></>;
 
   const isSuper = user.role === 'super_admin';
