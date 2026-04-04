@@ -156,7 +156,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                 <td><div style={{ fontWeight: 700, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.title}</div></td>
                 <td style={{ color: 'hsl(var(--text2))', whiteSpace: 'nowrap' }}>{i.clients?.raison_sociale || '—'}</td>
                 <td style={{ color: 'hsl(var(--text2))', whiteSpace: 'nowrap', fontSize: 12.5 }}>{i.profiles ? i.profiles.first_name + ' ' + i.profiles.last_name : '—'}</td>
-                <td><span className="tag">{i.type}</span></td>
+                <td><span className={`badge ${(i as any).service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>{(i as any).service_type === 'diagnostic' ? '🔍 Diag.' : '🔧 Dépan.'}</span></td>
                 <td><StatusBadge status={i.status} pulse={i.status === 'en_cours'} /></td>
                 <td><span className={`badge ${i.priority === 'urgente' ? 'b-red' : i.priority === 'haute' ? 'b-yellow' : 'b-gray'}`}>{i.priority || 'normale'}</span></td>
                 <td style={{ color: 'hsl(var(--text2))', fontSize: 12, whiteSpace: 'nowrap' }}>{fDT(i.scheduled_at)}</td>
