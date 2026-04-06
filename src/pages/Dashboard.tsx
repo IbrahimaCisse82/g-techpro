@@ -474,8 +474,86 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
             </div>
           </div>
 
-          {/* Technician Performance */}
-          {techPerfs.length > 0 && (
+          {/* ── Business Flow Pipeline ── */}
+          <div style={{ marginBottom: 18 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>🔄 Suivi des flux métier</div>
+
+            {/* Pipeline KPIs */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 14 }}>
+              {[
+                { label: 'Demandes en attente', value: flowData.demandes, color: '#0891B2', bg: 'rgba(8,145,178,.1)', icon: '📥' },
+                { label: 'Diagnostics en cours', value: flowData.diagEnCours, color: '#06B6D4', bg: 'rgba(6,182,212,.1)', icon: '🔍' },
+                { label: 'Dépannages en cours', value: flowData.depEnCours, color: '#8B5CF6', bg: 'rgba(139,92,246,.1)', icon: '🔧' },
+                { label: 'Devis en attente', value: flowData.devisEnAttente, color: '#F59E0B', bg: 'rgba(245,158,11,.1)', icon: '📄' },
+                { label: 'Factures à encaisser', value: flowData.facturesPendantes, color: '#EF4444', bg: 'rgba(239,68,68,.1)', icon: '💳' },
+                { label: 'Taux conversion devis', value: `${flowData.tauxConversion}%`, color: '#10B981', bg: 'rgba(16,185,129,.1)', icon: '📈' },
+              ].map(kpi => (
+                <div key={kpi.label} style={{ background: kpi.bg, border: `1px solid ${kpi.color}22`, borderRadius: 10, padding: '12px 14px', textAlign: 'center' }}>
+                  <div style={{ fontSize: 18, marginBottom: 4 }}>{kpi.icon}</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: kpi.color }}>{kpi.value}</div>
+                  <div style={{ fontSize: 11, color: 'hsl(var(--text3))', marginTop: 2 }}>{kpi.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Visual Pipeline */}
+            <div className="g-card" style={{ padding: '16px 18px', marginBottom: 14 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 14, color: 'hsl(var(--text2))' }}>Pipeline visuel</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 0, overflowX: 'auto', paddingBottom: 8 }}>
+                {[
+                  { label: 'Demandes', count: flowData.demandes, sub: `${flowData.diagDemandes} diag · ${flowData.depDemandes} dép.`, color: '#0891B2', bg: 'rgba(8,145,178,.12)' },
+                  { label: 'Devis', count: flowData.devisEnAttente + flowData.devisAcceptes + flowData.devisRefuses, sub: `${flowData.devisAcceptes} ✓ · ${flowData.devisEnAttente} ⏳ · ${flowData.devisRefuses} ✗`, color: '#F59E0B', bg: 'rgba(245,158,11,.12)' },
+                  { label: 'En cours', count: flowData.diagEnCours + flowData.depEnCours, sub: `${flowData.diagEnCours} diag · ${flowData.depEnCours} dép.`, color: '#4F8EF7', bg: 'rgba(79,142,247,.12)' },
+                  { label: 'Terminées', count: flowData.diagTerminees + flowData.depTerminees, sub: `${flowData.diagTerminees} diag · ${flowData.depTerminees} dép.`, color: '#10B981', bg: 'rgba(16,185,129,.12)' },
+                  { label: 'Facturées', count: flowData.facturesPayees + flowData.facturesPendantes, sub: `${flowData.facturesPayees} payées · ${flowData.facturesPendantes} en att.`, color: '#6366F1', bg: 'rgba(99,102,241,.12)' },
+                ].map((stage, idx, arr) => (
+                  <React.Fragment key={stage.label}>
+                    <div style={{ minWidth: 130, flex: 1, background: stage.bg, border: `1px solid ${stage.color}25`, borderRadius: 10, padding: '12px 14px', textAlign: 'center' }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: stage.color, textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: 4 }}>{stage.label}</div>
+                      <div style={{ fontSize: 22, fontWeight: 800, color: stage.color }}>{stage.count}</div>
+                      <div style={{ fontSize: 10, color: 'hsl(var(--text3))', marginTop: 4 }}>{stage.sub}</div>
+                    </div>
+                    {idx < arr.length - 1 && (
+                      <div style={{ padding: '0 4px', color: 'hsl(var(--text3))', fontSize: 16, flexShrink: 0 }}>→</div>
+                    )}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+
+            {/* Recent flow items */}
+            {flowData.recentFlow.length > 0 && (
+              <div className="g-card">
+                <div style={{ padding: '12px 16px 8px', fontSize: 13, fontWeight: 700, color: 'hsl(var(--text2))' }}>Suivi récent des interventions</div>
+                <div className="table-wrap"><table>
+                  <thead><tr>{['Intervention', 'Client', 'Service', 'Statut', 'Devis', 'Facture', 'Payé'].map(c => <th key={c}>{c}</th>)}</tr></thead>
+                  <tbody>{flowData.recentFlow.map((f, i) => (
+                    <tr key={i}>
+                      <td style={{ fontWeight: 600, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.title}</td>
+                      <td style={{ color: 'hsl(var(--text2))', fontSize: 12 }}>{f.client}</td>
+                      <td><span className={`badge ${f.service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>{f.service_type === 'diagnostic' ? '🔍' : '🔧'} {f.service_type === 'diagnostic' ? 'Diag.' : 'Dép.'}</span></td>
+                      <td><StatusBadge status={f.status} /></td>
+                      <td style={{ textAlign: 'center' }}>{f.hasDevis ? <span style={{ color: 'hsl(var(--success))' }}>✓</span> : <span style={{ color: 'hsl(var(--text3))' }}>—</span>}</td>
+                      <td style={{ textAlign: 'center' }}>{f.hasFacture ? <span style={{ color: 'hsl(var(--success))' }}>✓</span> : <span style={{ color: 'hsl(var(--text3))' }}>—</span>}</td>
+                      <td style={{ textAlign: 'center' }}>{f.facturePayee ? <span className="badge b-green">✓ Payé</span> : f.hasFacture ? <span className="badge b-yellow">En att.</span> : <span style={{ color: 'hsl(var(--text3))' }}>—</span>}</td>
+                    </tr>
+                  ))}</tbody>
+                </table></div>
+              </div>
+            )}
+
+            {/* Flow summary bar */}
+            <div style={{ display: 'flex', gap: 14, marginTop: 12, flexWrap: 'wrap' }}>
+              <div style={{ fontSize: 12, color: 'hsl(var(--text3))' }}>
+                ⏱ Délai moyen demande→clôture : <strong style={{ color: 'hsl(var(--text1))' }}>{flowData.delaiMoyen} jours</strong>
+              </div>
+              <div style={{ fontSize: 12, color: 'hsl(var(--text3))' }}>
+                📊 Conversion devis→facture : <strong style={{ color: flowData.tauxConversion >= 50 ? 'hsl(var(--success))' : 'hsl(var(--warning))' }}>{flowData.tauxConversion}%</strong>
+              </div>
+            </div>
+          </div>
+
+        
             <div style={{ marginBottom: 18 }}>
               <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>📊 Performance par technicien</div>
               <div className="dash-charts-row">
