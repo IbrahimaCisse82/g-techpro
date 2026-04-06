@@ -553,7 +553,8 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
             </div>
           </div>
 
-        
+          {/* Technician Performance */}
+          {techPerfs.length > 0 && (
             <div style={{ marginBottom: 18 }}>
               <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>📊 Performance par technicien</div>
               <div className="dash-charts-row">
