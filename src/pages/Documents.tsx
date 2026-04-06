@@ -13,6 +13,7 @@ interface Props { user: AppUser; }
 
 type DocumentRow = Tables<'documents'> & {
   clients: { raison_sociale: string } | null;
+  interventions: { id: string; title: string; status: string; service_type: string } | null;
 };
 
 interface LineItemForm {
@@ -39,7 +40,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const canCreate = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
 
   const load = async () => {
-    const { data } = await supabase.from('documents').select('*, clients(raison_sociale)').order('created_at', { ascending: false });
+    const { data } = await supabase.from('documents').select('*, clients(raison_sociale), interventions(id, title, status, service_type)').order('created_at', { ascending: false });
     setItems((data || []) as DocumentRow[]);
     const { data: cl } = await supabase.from('clients').select('id, raison_sociale');
     setClients(cl || []);
@@ -203,12 +204,17 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
           ))}
         </div>
         <div className="table-wrap"><table>
-          <thead><tr>{['N°', 'Type', 'Client', 'TTC', 'Paiement', 'Date', ''].map(c => <th key={c}>{c}</th>)}</tr></thead>
+          <thead><tr>{['N°', 'Type', 'Client', 'Intervention', 'TTC', 'Paiement', 'Date', ''].map(c => <th key={c}>{c}</th>)}</tr></thead>
           <tbody>{filtered.map(d => (
             <tr key={d.id}>
               <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--primary))', whiteSpace: 'nowrap' }}>{d.number}</td>
               <td><StatusBadge status={d.type} /></td>
               <td>{d.clients?.raison_sociale || '—'}</td>
+              <td style={{ fontSize: 12, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {d.interventions ? (
+                  <span style={{ color: 'hsl(var(--info))', fontWeight: 600 }} title={d.interventions.title}>🔗 {d.interventions.title}</span>
+                ) : <span style={{ color: 'hsl(var(--text3))' }}>—</span>}
+              </td>
               <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{fC(d.total)}</td>
               <td><StatusBadge status={d.payment_status} /></td>
               <td style={{ color: 'hsl(var(--text2))', fontSize: 12, whiteSpace: 'nowrap' }}>{fD(d.issue_date)}</td>
@@ -257,6 +263,24 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
               <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: 15, color: 'hsl(var(--primary))' }}>TOTAL TTC<span>{fC(detailDoc.total)}</span></div>
             </div>
             {detailDoc.notes && <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginBottom: 14, padding: '8px 12px', background: 'hsl(var(--surface2))', borderRadius: 6 }}>{detailDoc.notes}</div>}
+
+            {detailDoc.interventions && (
+              <div style={{ background: 'rgba(59,130,246,.08)', border: '1px solid rgba(59,130,246,.18)', borderRadius: 10, padding: '12px 14px', marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 800, color: 'hsl(var(--info))', textTransform: 'uppercase', letterSpacing: '.6px', marginBottom: 4 }}>🔗 Intervention liée</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'hsl(var(--text1))' }}>{detailDoc.interventions.title}</div>
+                  <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                    <StatusBadge status={detailDoc.interventions.status} />
+                    <span className={`badge ${detailDoc.interventions.service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>
+                      {detailDoc.interventions.service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}
+                    </span>
+                  </div>
+                </div>
+                <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--info))' }} onClick={() => { setDetailDoc(null); window.location.hash = '#interventions'; }}>
+                  Voir →
+                </button>
+              </div>
+            )}
 
             {detailDoc.type === 'devis' && (
               <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
