@@ -204,12 +204,17 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
           ))}
         </div>
         <div className="table-wrap"><table>
-          <thead><tr>{['N°', 'Type', 'Client', 'TTC', 'Paiement', 'Date', ''].map(c => <th key={c}>{c}</th>)}</tr></thead>
+          <thead><tr>{['N°', 'Type', 'Client', 'Intervention', 'TTC', 'Paiement', 'Date', ''].map(c => <th key={c}>{c}</th>)}</tr></thead>
           <tbody>{filtered.map(d => (
             <tr key={d.id}>
               <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--primary))', whiteSpace: 'nowrap' }}>{d.number}</td>
               <td><StatusBadge status={d.type} /></td>
               <td>{d.clients?.raison_sociale || '—'}</td>
+              <td style={{ fontSize: 12, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {d.interventions ? (
+                  <span style={{ color: 'hsl(var(--info))', fontWeight: 600 }} title={d.interventions.title}>🔗 {d.interventions.title}</span>
+                ) : <span style={{ color: 'hsl(var(--text3))' }}>—</span>}
+              </td>
               <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{fC(d.total)}</td>
               <td><StatusBadge status={d.payment_status} /></td>
               <td style={{ color: 'hsl(var(--text2))', fontSize: 12, whiteSpace: 'nowrap' }}>{fD(d.issue_date)}</td>
