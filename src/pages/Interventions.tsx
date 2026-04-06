@@ -45,6 +45,87 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   const [rapport, setRapport] = useState<RapportData>({ travaux_effectues: '', pieces_changees: '', observations: '', duree_heures: 1, type_resolution: '', satisfaction: null, signature_client: false });
   const [form, setForm] = useState({ title: '', type: 'Maintenance', priority: 'normale' as string, client_id: '', assigned_to: '', description: '', scheduled_at: '', service_type: 'depannage' as string });
   const canCreate = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
+  const [generatingInvoice, setGeneratingInvoice] = useState(false);
+
+  const generateInvoice = async (item: InterventionRow) => {
+    if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
+    setGeneratingInvoice(true);
+    try {
+      // Check if invoice already exists for this intervention
+      const { data: existing } = await supabase.from('documents')
+        .select('number').eq('intervention_id', item.id).eq('type', 'facture');
+      if (existing && existing.length > 0) {
+        toast.error(`Une facture existe déjà pour cette intervention (${existing[0].number})`);
+        setGeneratingInvoice(false);
+        return;
+      }
+
+      const rapport = item.rapport_json as unknown as RapportData | null;
+      const { data: allFacs } = await supabase.from('documents').select('id').eq('type', 'facture');
+      const facNum = 'FAC-' + new Date().getFullYear() + '-' + String((allFacs?.length || 0) + 1).padStart(3, '0');
+
+      // Build line items from rapport
+      const lines: { description: string; quantity: number; unit: string; unit_price: number }[] = [];
+
+      if (rapport) {
+        // Main service line
+        const serviceLabel = (item as any).service_type === 'diagnostic'
+          ? 'Diagnostic technique' : 'Intervention / Dépannage';
+        lines.push({
+          description: `${serviceLabel} — ${item.title}`,
+          quantity: rapport.duree_heures || 1,
+          unit: 'h',
+          unit_price: (item as any).service_type === 'diagnostic' ? 7500 : 12000,
+        });
+
+        // Parts/materials from rapport
+        if (rapport.pieces_changees?.trim()) {
+          rapport.pieces_changees.split('\n').filter(Boolean).forEach(piece => {
+            lines.push({ description: piece.trim(), quantity: 1, unit: 'u', unit_price: 0 });
+          });
+        }
+      } else {
+        lines.push({ description: `Intervention — ${item.title}`, quantity: 1, unit: 'u', unit_price: 0 });
+      }
+
+      const subtotal = lines.reduce((s, l) => s + l.quantity * l.unit_price, 0);
+      const taxRate = 18;
+      const taxAmount = Math.round(subtotal * taxRate / 100);
+      const total = subtotal + taxAmount;
+
+      const { data: doc, error } = await supabase.from('documents').insert({
+        company_id: user.company_id,
+        number: facNum,
+        type: 'facture' as any,
+        client_id: item.client_id,
+        subtotal,
+        tax_rate: taxRate,
+        tax_amount: taxAmount,
+        total,
+        discount_amount: 0,
+        notes: rapport
+          ? `Facture auto-générée depuis l'intervention "${item.title}". Travaux: ${rapport.travaux_effectues || ''}`
+          : `Facture pour l'intervention "${item.title}"`,
+        issue_date: new Date().toISOString().slice(0, 10),
+        intervention_id: item.id,
+      }).select().single();
+
+      if (error || !doc) { toast.error('Erreur: ' + (error?.message || '')); return; }
+
+      if (lines.length > 0) {
+        await supabase.from('line_items').insert(
+          lines.map(l => ({ document_id: doc.id, description: l.description, quantity: l.quantity, unit: l.unit, unit_price: l.unit_price }))
+        );
+      }
+
+      toast.success(`✅ Facture ${facNum} générée avec succès !`);
+      setDetailModal(null);
+    } catch {
+      toast.error('Erreur lors de la génération');
+    } finally {
+      setGeneratingInvoice(false);
+    }
+  };
 
   const load = useCallback(async () => {
     let query = supabase.from('interventions')
@@ -203,7 +284,16 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
               <button className="btn btn-ghost" onClick={() => setDetailModal(null)}>Fermer</button>
               {detailModal.status === 'planifiee' && canCreate && <button className="btn btn-success" onClick={() => changeStatus(detailModal, 'en_cours')}><Ico n="check" size={13} /> Démarrer</button>}
               {detailModal.status === 'en_cours' && <button className="btn btn-primary" onClick={() => openRapport(detailModal)}><Ico n="pen" size={13} /> Rapport de clôture</button>}
-              {detailModal.status === 'terminee' && <span style={{ fontSize: 12, color: 'hsl(var(--success))', display: 'flex', alignItems: 'center', gap: 5 }}><Ico n="check" size={13} col="hsl(var(--success))" />Intervention terminée</span>}
+              {detailModal.status === 'terminee' && (
+                <>
+                  <span style={{ fontSize: 12, color: 'hsl(var(--success))', display: 'flex', alignItems: 'center', gap: 5 }}><Ico n="check" size={13} col="hsl(var(--success))" />Terminée</span>
+                  {canCreate && (
+                    <button className="btn btn-primary btn-sm" disabled={generatingInvoice} onClick={() => generateInvoice(detailModal)}>
+                      <Ico n="pen" size={13} /> {generatingInvoice ? 'Génération...' : 'Générer la facture'}
+                    </button>
+                  )}
+                </>
+              )}
             </div>
           </div>
         </div>
