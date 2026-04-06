@@ -70,6 +70,22 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
   const [todayInts, setTodayInts] = useState<InterventionRow[]>([]);
   const [weekInts, setWeekInts] = useState<InterventionRow[]>([]);
   const [techPerfs, setTechPerfs] = useState<TechPerf[]>([]);
+  const [flowData, setFlowData] = useState<{
+    demandes: number; diagDemandes: number; depDemandes: number;
+    diagEnCours: number; depEnCours: number;
+    diagTerminees: number; depTerminees: number;
+    devisEnAttente: number; devisAcceptes: number; devisRefuses: number;
+    facturesPendantes: number; facturesPayees: number;
+    tauxConversion: number; delaiMoyen: number;
+    recentFlow: { title: string; service_type: string; status: string; client: string; hasDevis: boolean; hasFacture: boolean; facturePayee: boolean }[];
+  }>({
+    demandes: 0, diagDemandes: 0, depDemandes: 0,
+    diagEnCours: 0, depEnCours: 0,
+    diagTerminees: 0, depTerminees: 0,
+    devisEnAttente: 0, devisAcceptes: 0, devisRefuses: 0,
+    facturesPendantes: 0, facturesPayees: 0,
+    tauxConversion: 0, delaiMoyen: 0, recentFlow: [],
+  });
   const isSuper = user.role === 'super_admin';
   const isTech = user.role === 'technicien';
   const isAdmin = user.role === 'admin_entreprise';
@@ -97,6 +113,56 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         : allInts) as InterventionRow[] || [];
       const docs: DocumentRow[] = (allDocs || []) as DocumentRow[];
       const revenue = docs.filter(d => d.payment_status === 'paye').reduce((s, d) => s + (d.total || 0), 0);
+
+      // ── Business Flow Data ──
+      const demandes = ints.filter(i => i.status === 'demande');
+      const diagInts = ints.filter(i => (i as any).service_type === 'diagnostic');
+      const depInts = ints.filter(i => (i as any).service_type === 'depannage');
+      const devis = docs.filter(d => d.type === 'devis');
+      const factures = docs.filter(d => d.type === 'facture');
+      const intIds = new Set(ints.map(i => i.id));
+
+      // Compute avg days from demande creation to terminee
+      const terminedInts = ints.filter(i => i.status === 'terminee' && i.completed_at);
+      const durations = terminedInts.map(i => (new Date(i.completed_at!).getTime() - new Date(i.created_at).getTime()) / 86400000).filter(d => d > 0);
+      const avgDays = durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length * 10) / 10 : 0;
+
+      // Taux conversion devis → facture
+      const devisAcceptes = devis.filter(d => d.payment_status === 'accepte').length;
+      const tauxConv = devis.length > 0 ? Math.round(devisAcceptes / devis.length * 100) : 0;
+
+      // Recent flow items (last 8 interventions with linked docs)
+      const recentFlow = ints.slice(0, 8).map(i => {
+        const linkedDevis = devis.find(d => (d as any).intervention_id === i.id);
+        const linkedFacture = factures.find(d => (d as any).intervention_id === i.id);
+        return {
+          title: i.title,
+          service_type: (i as any).service_type || 'depannage',
+          status: i.status,
+          client: i.clients?.raison_sociale || '—',
+          hasDevis: !!linkedDevis,
+          hasFacture: !!linkedFacture,
+          facturePayee: linkedFacture?.payment_status === 'paye',
+        };
+      });
+
+      setFlowData({
+        demandes: demandes.length,
+        diagDemandes: demandes.filter(i => (i as any).service_type === 'diagnostic').length,
+        depDemandes: demandes.filter(i => (i as any).service_type === 'depannage').length,
+        diagEnCours: diagInts.filter(i => i.status === 'en_cours').length,
+        depEnCours: depInts.filter(i => i.status === 'en_cours').length,
+        diagTerminees: diagInts.filter(i => i.status === 'terminee').length,
+        depTerminees: depInts.filter(i => i.status === 'terminee').length,
+        devisEnAttente: devis.filter(d => d.payment_status === 'en_attente').length,
+        devisAcceptes,
+        devisRefuses: devis.filter(d => d.payment_status === 'refuse').length,
+        facturesPendantes: factures.filter(d => d.payment_status === 'en_attente' || d.payment_status === 'retard').length,
+        facturesPayees: factures.filter(d => d.payment_status === 'paye').length,
+        tauxConversion: tauxConv,
+        delaiMoyen: avgDays,
+        recentFlow,
+      });
 
       // Today and this week interventions
       const now = new Date();
@@ -404,6 +470,85 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>
+
+          {/* ── Business Flow Pipeline ── */}
+          <div style={{ marginBottom: 18 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>🔄 Suivi des flux métier</div>
+
+            {/* Pipeline KPIs */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 14 }}>
+              {[
+                { label: 'Demandes en attente', value: flowData.demandes, color: '#0891B2', bg: 'rgba(8,145,178,.1)', icon: '📥' },
+                { label: 'Diagnostics en cours', value: flowData.diagEnCours, color: '#06B6D4', bg: 'rgba(6,182,212,.1)', icon: '🔍' },
+                { label: 'Dépannages en cours', value: flowData.depEnCours, color: '#8B5CF6', bg: 'rgba(139,92,246,.1)', icon: '🔧' },
+                { label: 'Devis en attente', value: flowData.devisEnAttente, color: '#F59E0B', bg: 'rgba(245,158,11,.1)', icon: '📄' },
+                { label: 'Factures à encaisser', value: flowData.facturesPendantes, color: '#EF4444', bg: 'rgba(239,68,68,.1)', icon: '💳' },
+                { label: 'Taux conversion devis', value: `${flowData.tauxConversion}%`, color: '#10B981', bg: 'rgba(16,185,129,.1)', icon: '📈' },
+              ].map(kpi => (
+                <div key={kpi.label} style={{ background: kpi.bg, border: `1px solid ${kpi.color}22`, borderRadius: 10, padding: '12px 14px', textAlign: 'center' }}>
+                  <div style={{ fontSize: 18, marginBottom: 4 }}>{kpi.icon}</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: kpi.color }}>{kpi.value}</div>
+                  <div style={{ fontSize: 11, color: 'hsl(var(--text3))', marginTop: 2 }}>{kpi.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Visual Pipeline */}
+            <div className="g-card" style={{ padding: '16px 18px', marginBottom: 14 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 14, color: 'hsl(var(--text2))' }}>Pipeline visuel</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 0, overflowX: 'auto', paddingBottom: 8 }}>
+                {[
+                  { label: 'Demandes', count: flowData.demandes, sub: `${flowData.diagDemandes} diag · ${flowData.depDemandes} dép.`, color: '#0891B2', bg: 'rgba(8,145,178,.12)' },
+                  { label: 'Devis', count: flowData.devisEnAttente + flowData.devisAcceptes + flowData.devisRefuses, sub: `${flowData.devisAcceptes} ✓ · ${flowData.devisEnAttente} ⏳ · ${flowData.devisRefuses} ✗`, color: '#F59E0B', bg: 'rgba(245,158,11,.12)' },
+                  { label: 'En cours', count: flowData.diagEnCours + flowData.depEnCours, sub: `${flowData.diagEnCours} diag · ${flowData.depEnCours} dép.`, color: '#4F8EF7', bg: 'rgba(79,142,247,.12)' },
+                  { label: 'Terminées', count: flowData.diagTerminees + flowData.depTerminees, sub: `${flowData.diagTerminees} diag · ${flowData.depTerminees} dép.`, color: '#10B981', bg: 'rgba(16,185,129,.12)' },
+                  { label: 'Facturées', count: flowData.facturesPayees + flowData.facturesPendantes, sub: `${flowData.facturesPayees} payées · ${flowData.facturesPendantes} en att.`, color: '#6366F1', bg: 'rgba(99,102,241,.12)' },
+                ].map((stage, idx, arr) => (
+                  <React.Fragment key={stage.label}>
+                    <div style={{ minWidth: 130, flex: 1, background: stage.bg, border: `1px solid ${stage.color}25`, borderRadius: 10, padding: '12px 14px', textAlign: 'center' }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: stage.color, textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: 4 }}>{stage.label}</div>
+                      <div style={{ fontSize: 22, fontWeight: 800, color: stage.color }}>{stage.count}</div>
+                      <div style={{ fontSize: 10, color: 'hsl(var(--text3))', marginTop: 4 }}>{stage.sub}</div>
+                    </div>
+                    {idx < arr.length - 1 && (
+                      <div style={{ padding: '0 4px', color: 'hsl(var(--text3))', fontSize: 16, flexShrink: 0 }}>→</div>
+                    )}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+
+            {/* Recent flow items */}
+            {flowData.recentFlow.length > 0 && (
+              <div className="g-card">
+                <div style={{ padding: '12px 16px 8px', fontSize: 13, fontWeight: 700, color: 'hsl(var(--text2))' }}>Suivi récent des interventions</div>
+                <div className="table-wrap"><table>
+                  <thead><tr>{['Intervention', 'Client', 'Service', 'Statut', 'Devis', 'Facture', 'Payé'].map(c => <th key={c}>{c}</th>)}</tr></thead>
+                  <tbody>{flowData.recentFlow.map((f, i) => (
+                    <tr key={i}>
+                      <td style={{ fontWeight: 600, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.title}</td>
+                      <td style={{ color: 'hsl(var(--text2))', fontSize: 12 }}>{f.client}</td>
+                      <td><span className={`badge ${f.service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>{f.service_type === 'diagnostic' ? '🔍' : '🔧'} {f.service_type === 'diagnostic' ? 'Diag.' : 'Dép.'}</span></td>
+                      <td><StatusBadge status={f.status} /></td>
+                      <td style={{ textAlign: 'center' }}>{f.hasDevis ? <span style={{ color: 'hsl(var(--success))' }}>✓</span> : <span style={{ color: 'hsl(var(--text3))' }}>—</span>}</td>
+                      <td style={{ textAlign: 'center' }}>{f.hasFacture ? <span style={{ color: 'hsl(var(--success))' }}>✓</span> : <span style={{ color: 'hsl(var(--text3))' }}>—</span>}</td>
+                      <td style={{ textAlign: 'center' }}>{f.facturePayee ? <span className="badge b-green">✓ Payé</span> : f.hasFacture ? <span className="badge b-yellow">En att.</span> : <span style={{ color: 'hsl(var(--text3))' }}>—</span>}</td>
+                    </tr>
+                  ))}</tbody>
+                </table></div>
+              </div>
+            )}
+
+            {/* Flow summary bar */}
+            <div style={{ display: 'flex', gap: 14, marginTop: 12, flexWrap: 'wrap' }}>
+              <div style={{ fontSize: 12, color: 'hsl(var(--text3))' }}>
+                ⏱ Délai moyen demande→clôture : <strong style={{ color: 'hsl(var(--text1))' }}>{flowData.delaiMoyen} jours</strong>
+              </div>
+              <div style={{ fontSize: 12, color: 'hsl(var(--text3))' }}>
+                📊 Conversion devis→facture : <strong style={{ color: flowData.tauxConversion >= 50 ? 'hsl(var(--success))' : 'hsl(var(--warning))' }}>{flowData.tauxConversion}%</strong>
               </div>
             </div>
           </div>
