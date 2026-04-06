@@ -70,6 +70,22 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
   const [todayInts, setTodayInts] = useState<InterventionRow[]>([]);
   const [weekInts, setWeekInts] = useState<InterventionRow[]>([]);
   const [techPerfs, setTechPerfs] = useState<TechPerf[]>([]);
+  const [flowData, setFlowData] = useState<{
+    demandes: number; diagDemandes: number; depDemandes: number;
+    diagEnCours: number; depEnCours: number;
+    diagTerminees: number; depTerminees: number;
+    devisEnAttente: number; devisAcceptes: number; devisRefuses: number;
+    facturesPendantes: number; facturesPayees: number;
+    tauxConversion: number; delaiMoyen: number;
+    recentFlow: { title: string; service_type: string; status: string; client: string; hasDevis: boolean; hasFacture: boolean; facturePayee: boolean }[];
+  }>({
+    demandes: 0, diagDemandes: 0, depDemandes: 0,
+    diagEnCours: 0, depEnCours: 0,
+    diagTerminees: 0, depTerminees: 0,
+    devisEnAttente: 0, devisAcceptes: 0, devisRefuses: 0,
+    facturesPendantes: 0, facturesPayees: 0,
+    tauxConversion: 0, delaiMoyen: 0, recentFlow: [],
+  });
   const isSuper = user.role === 'super_admin';
   const isTech = user.role === 'technicien';
   const isAdmin = user.role === 'admin_entreprise';
@@ -97,6 +113,56 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
         : allInts) as InterventionRow[] || [];
       const docs: DocumentRow[] = (allDocs || []) as DocumentRow[];
       const revenue = docs.filter(d => d.payment_status === 'paye').reduce((s, d) => s + (d.total || 0), 0);
+
+      // ── Business Flow Data ──
+      const demandes = ints.filter(i => i.status === 'demande');
+      const diagInts = ints.filter(i => (i as any).service_type === 'diagnostic');
+      const depInts = ints.filter(i => (i as any).service_type === 'depannage');
+      const devis = docs.filter(d => d.type === 'devis');
+      const factures = docs.filter(d => d.type === 'facture');
+      const intIds = new Set(ints.map(i => i.id));
+
+      // Compute avg days from demande creation to terminee
+      const terminedInts = ints.filter(i => i.status === 'terminee' && i.completed_at);
+      const durations = terminedInts.map(i => (new Date(i.completed_at!).getTime() - new Date(i.created_at).getTime()) / 86400000).filter(d => d > 0);
+      const avgDays = durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length * 10) / 10 : 0;
+
+      // Taux conversion devis → facture
+      const devisAcceptes = devis.filter(d => d.payment_status === 'accepte').length;
+      const tauxConv = devis.length > 0 ? Math.round(devisAcceptes / devis.length * 100) : 0;
+
+      // Recent flow items (last 8 interventions with linked docs)
+      const recentFlow = ints.slice(0, 8).map(i => {
+        const linkedDevis = devis.find(d => (d as any).intervention_id === i.id);
+        const linkedFacture = factures.find(d => (d as any).intervention_id === i.id);
+        return {
+          title: i.title,
+          service_type: (i as any).service_type || 'depannage',
+          status: i.status,
+          client: i.clients?.raison_sociale || '—',
+          hasDevis: !!linkedDevis,
+          hasFacture: !!linkedFacture,
+          facturePayee: linkedFacture?.payment_status === 'paye',
+        };
+      });
+
+      setFlowData({
+        demandes: demandes.length,
+        diagDemandes: demandes.filter(i => (i as any).service_type === 'diagnostic').length,
+        depDemandes: demandes.filter(i => (i as any).service_type === 'depannage').length,
+        diagEnCours: diagInts.filter(i => i.status === 'en_cours').length,
+        depEnCours: depInts.filter(i => i.status === 'en_cours').length,
+        diagTerminees: diagInts.filter(i => i.status === 'terminee').length,
+        depTerminees: depInts.filter(i => i.status === 'terminee').length,
+        devisEnAttente: devis.filter(d => d.payment_status === 'en_attente').length,
+        devisAcceptes,
+        devisRefuses: devis.filter(d => d.payment_status === 'refuse').length,
+        facturesPendantes: factures.filter(d => d.payment_status === 'en_attente' || d.payment_status === 'retard').length,
+        facturesPayees: factures.filter(d => d.payment_status === 'paye').length,
+        tauxConversion: tauxConv,
+        delaiMoyen: avgDays,
+        recentFlow,
+      });
 
       // Today and this week interventions
       const now = new Date();
