@@ -369,7 +369,8 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
             )}
 
             <div className="modal-footer">
-              <button className="btn btn-ghost btn-sm" onClick={() => exportPDF(detailDoc)}><Ico n="download" size={13} /> Exporter PDF</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => exportPDF(detailDoc)}><Ico n="download" size={13} /> PDF</button>
+              {canCreate && <button className="btn btn-ghost btn-sm" style={{ color: 'hsl(var(--info))' }} onClick={() => { setDetailDoc(null); openEmailModal(detailDoc); }}>📧 Envoyer par email</button>}
               {detailDoc.type === 'devis' && detailDoc.payment_status !== 'accepte' && canCreate && (
                 <button className="btn btn-primary btn-sm" onClick={() => convertToInvoice(detailDoc)}><Ico n="check" size={13} /> Convertir en facture</button>
               )}
