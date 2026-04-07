@@ -21,6 +21,9 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
   const [search, setSearch] = useState('');
   const [createModal, setCreateModal] = useState(false);
   const [newConvName, setNewConvName] = useState('');
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const msgEndRef = useRef<HTMLDivElement>(null);
 
   const loadConvs = async () => {
@@ -36,7 +39,6 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
 
   useEffect(() => { loadConvs(); }, []);
 
-  // Realtime subscription
   useEffect(() => {
     const channel = supabase
       .channel('messages-realtime')
@@ -47,6 +49,10 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
           setTimeout(() => msgEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
         }
         setLastMsgs(p => ({ ...p, [newMessage.conversation_id]: (newMessage.content || '').slice(0, 42) }));
+        // Show notification for messages from others
+        if (newMessage.sender_id !== ME) {
+          toast.info('💬 Nouveau message');
+        }
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -66,13 +72,52 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
   }, [sel]);
 
   const send = async () => {
-    if (!newMsg.trim() || !sel) return;
+    if ((!newMsg.trim() && attachments.length === 0) || !sel) return;
+
+    let content = newMsg.trim();
+
+    // Handle file attachments
+    if (attachments.length > 0) {
+      setUploading(true);
+      const fileLinks: string[] = [];
+      for (const file of attachments) {
+        const ext = file.name.split('.').pop();
+        const path = `messages/${sel.id}/${Date.now()}_${file.name}`;
+        const { error } = await supabase.storage.from('attachments').upload(path, file);
+        if (!error) {
+          const { data: urlData } = supabase.storage.from('attachments').getPublicUrl(path);
+          fileLinks.push(`📎 [${file.name}](${urlData.publicUrl})`);
+        }
+      }
+      if (fileLinks.length > 0) {
+        content = content ? `${content}\n\n${fileLinks.join('\n')}` : fileLinks.join('\n');
+      }
+      setUploading(false);
+      setAttachments([]);
+    }
+
+    if (!content) return;
+
     const { error } = await supabase.from('messages').insert({
-      conversation_id: sel.id, sender_id: ME, content: newMsg
+      conversation_id: sel.id, sender_id: ME, content
     });
     if (error) { toast.error('Erreur envoi'); return; }
     setNewMsg('');
   };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const files = Array.from(e.target.files);
+      if (files.some(f => f.size > 10 * 1024 * 1024)) {
+        toast.error('Fichier trop volumineux (max 10 Mo)');
+        return;
+      }
+      setAttachments(p => [...p, ...files].slice(0, 5));
+    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const removeAttachment = (i: number) => setAttachments(p => p.filter((_, idx) => idx !== i));
 
   const createConv = async () => {
     if (!newConvName.trim()) { toast.error('Nom requis'); return; }
@@ -96,6 +141,33 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
   };
 
   const filteredConvs = convs.filter(c => !search || c.name.toLowerCase().includes(search.toLowerCase()));
+
+  // Parse content for attachments
+  const renderContent = (content: string) => {
+    const parts = content.split(/(\📎 \[.*?\]\(.*?\))/g);
+    return parts.map((part, i) => {
+      const match = part.match(/📎 \[(.*?)\]\((.*?)\)/);
+      if (match) {
+        const [, name, url] = match;
+        const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(name);
+        return (
+          <div key={i} style={{ marginTop: 6 }}>
+            {isImage ? (
+              <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'block' }}>
+                <img src={url} alt={name} style={{ maxWidth: 200, maxHeight: 150, borderRadius: 8, marginTop: 4 }} />
+                <div style={{ fontSize: 10, opacity: 0.7, marginTop: 2 }}>📎 {name}</div>
+              </a>
+            ) : (
+              <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: 'rgba(255,255,255,.08)', borderRadius: 6, fontSize: 12, textDecoration: 'none', color: 'inherit' }}>
+                📎 {name}
+              </a>
+            )}
+          </div>
+        );
+      }
+      return part ? <span key={i}>{part}</span> : null;
+    });
+  };
 
   return (
     <div className="fade-up" style={{ display: 'flex', gap: 14, height: 'calc(100vh - 108px)' }}>
@@ -134,15 +206,34 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
             {msgs.length === 0 && <div style={{ textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13, padding: 40 }}>💬 Commencez la conversation !</div>}
             {msgs.map(msg => (
               <div key={msg.id} className={`msg-bubble ${msg.sender_id === ME ? 'me' : 'other'}`}>
-                <div>{msg.content}</div>
+                <div>{renderContent(msg.content)}</div>
                 <div className="msg-bubble-meta">{fDT(msg.created_at)}</div>
               </div>
             ))}
             <div ref={msgEndRef} />
           </div>
+
+          {/* Attachments preview */}
+          {attachments.length > 0 && (
+            <div style={{ padding: '6px 14px', borderTop: '1px solid hsl(var(--border))', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {attachments.map((f, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '3px 8px', background: 'hsl(var(--surface2))', borderRadius: 6, fontSize: 11 }}>
+                  📎 {f.name.length > 20 ? f.name.slice(0, 18) + '...' : f.name}
+                  <button className="icon-btn" style={{ padding: 2 }} onClick={() => removeAttachment(i)}><Ico n="x" size={10} /></button>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="msg-input-bar">
-            <input className="msg-input" placeholder="Votre message..." value={newMsg} onChange={e => setNewMsg(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} />
-            <button className="btn btn-primary btn-sm" onClick={send} disabled={!newMsg.trim()}>Envoyer</button>
+            <input type="file" ref={fileInputRef} style={{ display: 'none' }} multiple onChange={handleFileSelect} accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" />
+            <button className="icon-btn" title="Joindre un fichier" onClick={() => fileInputRef.current?.click()} style={{ padding: 6 }}>
+              <Ico n="link" size={15} />
+            </button>
+            <input className="msg-input" placeholder="Votre message..." value={newMsg} onChange={e => setNewMsg(e.target.value)} onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send()} />
+            <button className="btn btn-primary btn-sm" onClick={send} disabled={(!newMsg.trim() && attachments.length === 0) || uploading}>
+              {uploading ? '⏳' : 'Envoyer'}
+            </button>
           </div>
         </> : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, color: 'hsl(var(--text3))', fontSize: 13 }}>Sélectionnez ou créez une conversation</div>}
       </div>
