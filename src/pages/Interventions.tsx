@@ -175,13 +175,14 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   const openRapport = (item: InterventionRow) => {
     setRapportModal({ ...item }); setRapportStep(1);
     setRapport({ travaux_effectues: '', pieces_changees: '', observations: '', duree_heures: 1, type_resolution: '', satisfaction: null, signature_client: false });
+    setRapportPhotos([]);
     setDetailModal(null);
   };
 
   const saveRapport = async () => {
     if (!rapportModal) return;
     if (!rapport.travaux_effectues.trim()) { toast.error('Les travaux effectués sont obligatoires'); return; }
-    const rapportData = { ...rapport, cloture_at: new Date().toISOString() };
+    const rapportData = { ...rapport, photos: rapportPhotos, cloture_at: new Date().toISOString() };
     await supabase.from('interventions').update({ 
       status: 'terminee' as const, 
       rapport_json: rapportData as unknown as Record<string, unknown> as any
