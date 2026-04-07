@@ -362,8 +362,31 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
             {rapportStep === 2 && (
               <div>
                 <div className="form-group"><label className="form-label">Pièces et fournitures</label>
-                  <textarea className="form-textarea" style={{ minHeight: 110 }} placeholder="Référence pièces, quantités..." value={rapport.pieces_changees} onChange={e => setRapport(p => ({ ...p, pieces_changees: e.target.value }))} />
+                  <textarea className="form-textarea" style={{ minHeight: 90 }} placeholder="Référence pièces, quantités..." value={rapport.pieces_changees} onChange={e => setRapport(p => ({ ...p, pieces_changees: e.target.value }))} />
                 </div>
+
+                {/* Photo upload */}
+                <div className="form-group">
+                  <label className="form-label">📷 Photos terrain</label>
+                  <input type="file" ref={photoInputRef} style={{ display: 'none' }} accept="image/*" multiple onChange={e => {
+                    if (e.target.files && rapportModal) {
+                      Array.from(e.target.files).forEach(f => uploadPhoto(f, rapportModal.id));
+                    }
+                    if (photoInputRef.current) photoInputRef.current.value = '';
+                  }} />
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                    {rapportPhotos.map((url, i) => (
+                      <div key={i} style={{ position: 'relative', width: 80, height: 80, borderRadius: 8, overflow: 'hidden', border: '1px solid hsl(var(--border))' }}>
+                        <img src={url} alt={`Photo ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <button onClick={() => setRapportPhotos(p => p.filter((_, idx) => idx !== i))} style={{ position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: '50%', background: 'rgba(0,0,0,.6)', color: 'white', border: 'none', cursor: 'pointer', fontSize: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
+                      </div>
+                    ))}
+                    <button onClick={() => photoInputRef.current?.click()} disabled={uploadingPhoto} style={{ width: 80, height: 80, borderRadius: 8, border: '2px dashed hsl(var(--border2))', background: 'transparent', color: 'hsl(var(--text3))', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 11 }}>
+                      {uploadingPhoto ? '⏳' : <><Ico n="plus" size={16} />Ajouter</>}
+                    </button>
+                  </div>
+                </div>
+
                 <div className="form-group"><label className="form-label">Satisfaction client</label>
                   <div style={{ display: 'flex', gap: 8, marginTop: 6, alignItems: 'center' }}>
                     {[1, 2, 3, 4, 5].map(n => (
