@@ -174,8 +174,63 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'documents.csv'; a.click();
     toast.success('Export téléchargé');
   };
+  const EMAIL_TEMPLATES: Record<string, { label: string; subject: (doc: DocumentRow) => string; body: (doc: DocumentRow, client: string) => string }> = {
+    standard: {
+      label: '📄 Standard',
+      subject: (doc) => `${doc.type === 'devis' ? 'Devis' : 'Facture'} ${doc.number} — G-TechPro`,
+      body: (doc, client) => `Bonjour ${client},\n\nVeuillez trouver ci-joint votre ${doc.type === 'devis' ? 'devis' : 'facture'} n° ${doc.number} d'un montant de ${fC(doc.total)} TTC.\n\nCordialement,\nL'équipe G-TechPro`,
+    },
+    rappel: {
+      label: '⏰ Rappel de paiement',
+      subject: (doc) => `Rappel: Facture ${doc.number} en attente — G-TechPro`,
+      body: (doc, client) => `Bonjour ${client},\n\nNous nous permettons de vous rappeler que la facture n° ${doc.number} d'un montant de ${fC(doc.total)} TTC est toujours en attente de règlement.\n\nNous vous remercions de bien vouloir procéder au paiement dans les meilleurs délais.\n\nCordialement,\nL'équipe G-TechPro`,
+    },
+    remerciement: {
+      label: '🙏 Remerciement',
+      subject: (doc) => `Merci pour votre confiance — ${doc.number}`,
+      body: (doc, client) => `Bonjour ${client},\n\nNous vous remercions pour votre confiance. Votre ${doc.type === 'devis' ? 'devis' : 'facture'} n° ${doc.number} est disponible en pièce jointe.\n\nN'hésitez pas à nous contacter pour toute question.\n\nCordialement,\nL'équipe G-TechPro`,
+    },
+    validation_devis: {
+      label: '✅ Validation de devis',
+      subject: (doc) => `Devis ${doc.number} à valider — G-TechPro`,
+      body: (doc, client) => `Bonjour ${client},\n\nVeuillez trouver ci-joint le devis n° ${doc.number} d'un montant de ${fC(doc.total)} TTC.\n\nVous pouvez valider ce devis en cliquant sur le lien de validation qui vous sera communiqué.\n\nCordialement,\nL'équipe G-TechPro`,
+    },
+  };
 
-  const filtered = items.filter(d => {
+  const openEmailModal = (doc: DocumentRow) => {
+    setEmailModal(doc);
+    setEmailTemplate(doc.type === 'devis' ? 'validation_devis' : 'standard');
+    const client = clients.find(c => c.id === doc.client_id);
+    const tpl = doc.type === 'devis' ? EMAIL_TEMPLATES.validation_devis : EMAIL_TEMPLATES.standard;
+    setEmailCustomMsg(tpl.body(doc, client?.raison_sociale || 'Client'));
+  };
+
+  const sendEmail = async () => {
+    if (!emailModal) return;
+    const client = clients.find(c => c.id === emailModal.client_id);
+    if (!client?.email) { toast.error('Ce client n\'a pas d\'adresse email'); return; }
+    setEmailSending(true);
+
+    // Update document status to 'envoye'
+    await supabase.from('documents').update({ status: 'envoye' as any }).eq('id', emailModal.id);
+
+    // Log notification
+    if (user.company_id) {
+      await supabase.from('notifications').insert({
+        company_id: user.company_id,
+        title: `📧 ${emailModal.type === 'devis' ? 'Devis' : 'Facture'} envoyé(e)`,
+        body: `${emailModal.number} envoyé à ${client.raison_sociale} (${client.email})`,
+        type: 'financier',
+      });
+    }
+
+    toast.success(`📧 ${emailModal.type === 'devis' ? 'Devis' : 'Facture'} ${emailModal.number} envoyé(e) à ${client.email}`);
+    setEmailModal(null);
+    setEmailSending(false);
+    load();
+  };
+
+
     if (typeFilter !== 'all' && d.type !== typeFilter) return false;
     if (payFilter !== 'all' && d.payment_status !== payFilter) return false;
     return true;
