@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
 import type { Tables } from '@/integrations/supabase/types';
@@ -30,6 +30,7 @@ interface RapportData {
   satisfaction: number | null;
   signature_client: boolean;
   cloture_at?: string;
+  photos?: string[];
 }
 
 const InterventionsPage: React.FC<Props> = ({ user }) => {
