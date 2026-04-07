@@ -295,6 +295,18 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                   {rapportJson.satisfaction && <span style={{ color: 'hsl(var(--warning))' }}>★ {rapportJson.satisfaction}/5</span>}
                   {rapportJson.signature_client && <span style={{ color: 'hsl(var(--success))' }}>✓ Signé par le client</span>}
                 </div>
+                {rapportJson.photos && rapportJson.photos.length > 0 && (
+                  <div style={{ marginTop: 10 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: 'hsl(var(--text3))', marginBottom: 6 }}>📷 Photos terrain ({rapportJson.photos.length})</div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {rapportJson.photos.map((url: string, i: number) => (
+                        <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+                          <img src={url} alt={`Photo ${i + 1}`} style={{ width: 70, height: 70, borderRadius: 8, objectFit: 'cover', border: '1px solid hsl(var(--border))' }} />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
             <div className="modal-footer">
