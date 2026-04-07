@@ -117,7 +117,7 @@ const LoginPage: React.FC = () => {
                 onClick={async () => {
                   setLoading(true); setErr('');
                   const demoEmail = 'demo@gtechpro.com';
-                  const demoPass = 'demo1234';
+                  const demoPass = 'GtechPr0!Demo2026';
                   let res = await signIn(demoEmail, demoPass);
                   if (res.error) {
                     // Auto-create demo account
