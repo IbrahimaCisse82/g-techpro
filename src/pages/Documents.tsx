@@ -46,7 +46,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const load = async () => {
     const { data } = await supabase.from('documents').select('*, clients(raison_sociale), interventions(id, title, status, service_type)').order('created_at', { ascending: false });
     setItems((data || []) as DocumentRow[]);
-    const { data: cl } = await supabase.from('clients').select('id, raison_sociale');
+    const { data: cl } = await supabase.from('clients').select('id, raison_sociale, email');
     setClients(cl || []);
     setLoading(false);
   };
