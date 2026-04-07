@@ -409,6 +409,16 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                       <span><span style={{ color: 'hsl(var(--text3))', fontWeight: 700, marginRight: 6 }}>Durée</span>{rapport.duree_heures}h</span>
                       {rapport.satisfaction && <span><span style={{ color: 'hsl(var(--text3))', fontWeight: 700, marginRight: 6 }}>Note</span>★ {rapport.satisfaction}/5</span>}
                     </div>
+                    {rapportPhotos.length > 0 && (
+                      <div style={{ marginTop: 8 }}>
+                        <span style={{ color: 'hsl(var(--text3))', fontWeight: 700, fontSize: 13 }}>📷 {rapportPhotos.length} photo(s)</span>
+                        <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                          {rapportPhotos.map((url, i) => (
+                            <img key={i} src={url} alt={`Photo ${i + 1}`} style={{ width: 50, height: 50, borderRadius: 6, objectFit: 'cover' }} />
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
