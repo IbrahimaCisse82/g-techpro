@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
 import type { Tables } from '@/integrations/supabase/types';
@@ -14,7 +14,7 @@ type InterventionRow = Tables<'interventions'> & {
   clients: { raison_sociale: string } | null;
 };
 
-const statusColors: Record<string, string> = { planifiee: 'rgba(79,142,247,.7)', en_cours: 'rgba(245,158,11,.7)', terminee: 'rgba(16,185,129,.7)', annulee: 'rgba(122,133,160,.5)' };
+const statusColors: Record<string, string> = { planifiee: 'rgba(79,142,247,.7)', en_cours: 'rgba(245,158,11,.7)', terminee: 'rgba(16,185,129,.7)', annulee: 'rgba(122,133,160,.5)', demande: 'rgba(6,182,212,.7)' };
 const DAY_NAMES = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
@@ -32,6 +32,8 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
   const [techs, setTechs] = useState<{ user_id: string; first_name: string; last_name: string }[]>([]);
   const [form, setForm] = useState({ title: '', type: 'Maintenance', priority: 'normale' as string, client_id: '', assigned_to: '', description: '', scheduled_at: '' });
   const canCreate = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
+  const [dragItem, setDragItem] = useState<InterventionRow | null>(null);
+  const [dragOverDate, setDragOverDate] = useState<string | null>(null);
 
   const load = async () => {
     let query = supabase.from('interventions').select('*, clients(raison_sociale)').order('scheduled_at');
@@ -103,6 +105,54 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
     if (selected?.id === item.id) setSelected({ ...item, status: newStatus as any });
   };
 
+  // Drag & Drop handlers
+  const handleDragStart = (e: React.DragEvent, item: InterventionRow) => {
+    if (!canCreate) return;
+    setDragItem(item);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', item.id);
+  };
+
+  const handleDragOver = (e: React.DragEvent, dateStr: string) => {
+    if (!dragItem || !canCreate) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverDate(dateStr);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverDate(null);
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetDate: Date) => {
+    e.preventDefault();
+    if (!dragItem || !canCreate) return;
+
+    // Preserve original time, change the date
+    const oldDate = dragItem.scheduled_at ? new Date(dragItem.scheduled_at) : new Date();
+    const newDate = new Date(targetDate);
+    newDate.setHours(oldDate.getHours(), oldDate.getMinutes(), 0, 0);
+
+    const { error } = await supabase.from('interventions').update({
+      scheduled_at: newDate.toISOString()
+    }).eq('id', dragItem.id);
+
+    if (error) {
+      toast.error('Erreur de déplacement');
+    } else {
+      toast.success(`📅 "${dragItem.title}" déplacé au ${targetDate.toLocaleDateString('fr-FR')}`);
+      load();
+    }
+
+    setDragItem(null);
+    setDragOverDate(null);
+  };
+
+  const handleDragEnd = () => {
+    setDragItem(null);
+    setDragOverDate(null);
+  };
+
   if (loading) return <Loader />;
 
   const weekDays = getWeekDays();
@@ -133,6 +183,8 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
         </div>
       </div>
 
+      {canCreate && <div style={{ fontSize: 11, color: 'hsl(var(--text3))', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>💡 <em>Glissez-déposez les interventions pour les reprogrammer</em></div>}
+
       {viewMode === 'month' && (
         <div className="g-card" style={{ padding: 14 }}>
           <div className="cal-grid" style={{ marginBottom: 8 }}>
@@ -142,12 +194,31 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
             {days.map((d, i) => {
               const evts = getEvts(d.date);
               const isToday = d.curr && d.date.toDateString() === today.toDateString();
+              const dateStr = d.date.toISOString().slice(0, 10);
+              const isDragOver = dragOverDate === dateStr;
               return (
-                <div key={i} className={`cal-day${!d.curr ? ' other-month' : ''}${isToday ? ' today' : ''}`}
-                  onClick={() => canCreate && openCreate(d.date.toISOString().slice(0, 10) + 'T09:00')}>
+                <div key={i}
+                  className={`cal-day${!d.curr ? ' other-month' : ''}${isToday ? ' today' : ''}`}
+                  style={isDragOver ? { background: 'rgba(79,142,247,.15)', outline: '2px dashed hsl(var(--primary))', outlineOffset: -2 } : undefined}
+                  onClick={() => canCreate && openCreate(d.date.toISOString().slice(0, 10) + 'T09:00')}
+                  onDragOver={e => handleDragOver(e, dateStr)}
+                  onDragLeave={handleDragLeave}
+                  onDrop={e => handleDrop(e, d.date)}
+                >
                   <div className="cal-day-num" style={{ color: isToday ? 'hsl(var(--primary))' : '' }}>{d.day}</div>
                   {evts.slice(0, 3).map(ev => (
-                    <div key={ev.id} className="cal-event" style={{ background: statusColors[ev.status] || 'hsl(var(--primary))', color: 'white' }} onClick={e => { e.stopPropagation(); setSelected(ev); }}>
+                    <div key={ev.id} className="cal-event"
+                      draggable={canCreate}
+                      onDragStart={e => handleDragStart(e, ev)}
+                      onDragEnd={handleDragEnd}
+                      style={{
+                        background: statusColors[ev.status] || 'hsl(var(--primary))',
+                        color: 'white',
+                        cursor: canCreate ? 'grab' : 'pointer',
+                        opacity: dragItem?.id === ev.id ? 0.4 : 1,
+                      }}
+                      onClick={e => { e.stopPropagation(); setSelected(ev); }}
+                    >
                       {ev.title}
                     </div>
                   ))}
@@ -165,15 +236,32 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
             {weekDays.map((wd, i) => {
               const evts = getEvts(wd);
               const isToday = wd.toDateString() === today.toDateString();
+              const dateStr = wd.toISOString().slice(0, 10);
+              const isDragOver = dragOverDate === dateStr;
               return (
-                <div key={i} style={{ minHeight: 300 }}>
-                  <div style={{ textAlign: 'center', padding: '8px 0', borderBottom: '1px solid hsl(var(--border))', marginBottom: 8 }}>
+                <div key={i} style={{ minHeight: 300 }}
+                  onDragOver={e => handleDragOver(e, dateStr)}
+                  onDragLeave={handleDragLeave}
+                  onDrop={e => handleDrop(e, wd)}
+                >
+                  <div style={{ textAlign: 'center', padding: '8px 0', borderBottom: `2px solid ${isDragOver ? 'hsl(var(--primary))' : 'hsl(var(--border))'}`, marginBottom: 8, transition: 'border-color .2s' }}>
                     <div style={{ fontSize: 11, color: 'hsl(var(--text3))' }}>{DAY_NAMES[i]}</div>
                     <div style={{ fontSize: 18, fontWeight: 700, color: isToday ? 'hsl(var(--primary))' : 'hsl(var(--text))' }}>{wd.getDate()}</div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {evts.map(ev => (
-                      <div key={ev.id} className="cal-event" style={{ background: statusColors[ev.status] || 'hsl(var(--primary))', color: 'white', padding: '6px 8px', borderRadius: 6, fontSize: 11, cursor: 'pointer' }} onClick={() => setSelected(ev)}>
+                      <div key={ev.id} className="cal-event"
+                        draggable={canCreate}
+                        onDragStart={e => handleDragStart(e, ev)}
+                        onDragEnd={handleDragEnd}
+                        style={{
+                          background: statusColors[ev.status] || 'hsl(var(--primary))',
+                          color: 'white', padding: '6px 8px', borderRadius: 6, fontSize: 11,
+                          cursor: canCreate ? 'grab' : 'pointer',
+                          opacity: dragItem?.id === ev.id ? 0.4 : 1,
+                        }}
+                        onClick={() => setSelected(ev)}
+                      >
                         <div style={{ fontWeight: 600 }}>{ev.title}</div>
                         <div style={{ opacity: 0.8, fontSize: 10 }}>{ev.clients?.raison_sociale}</div>
                         {ev.scheduled_at && <div style={{ opacity: 0.7, fontSize: 10 }}>{new Date(ev.scheduled_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>}

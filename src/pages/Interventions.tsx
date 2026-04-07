@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
 import type { Tables } from '@/integrations/supabase/types';
@@ -30,6 +30,7 @@ interface RapportData {
   satisfaction: number | null;
   signature_client: boolean;
   cloture_at?: string;
+  photos?: string[];
 }
 
 const InterventionsPage: React.FC<Props> = ({ user }) => {
@@ -46,6 +47,21 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   const [form, setForm] = useState({ title: '', type: 'Maintenance', priority: 'normale' as string, client_id: '', assigned_to: '', description: '', scheduled_at: '', service_type: 'depannage' as string });
   const canCreate = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
   const [generatingInvoice, setGeneratingInvoice] = useState(false);
+  const [rapportPhotos, setRapportPhotos] = useState<string[]>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const uploadPhoto = async (file: File, interventionId: string) => {
+    setUploadingPhoto(true);
+    const ext = file.name.split('.').pop();
+    const path = `rapports/${interventionId}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from('attachments').upload(path, file);
+    if (error) { toast.error('Erreur upload'); setUploadingPhoto(false); return; }
+    const { data: urlData } = supabase.storage.from('attachments').getPublicUrl(path);
+    setRapportPhotos(p => [...p, urlData.publicUrl]);
+    setUploadingPhoto(false);
+    toast.success('Photo ajoutée');
+  };
 
   const generateInvoice = async (item: InterventionRow) => {
     if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
@@ -159,13 +175,14 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   const openRapport = (item: InterventionRow) => {
     setRapportModal({ ...item }); setRapportStep(1);
     setRapport({ travaux_effectues: '', pieces_changees: '', observations: '', duree_heures: 1, type_resolution: '', satisfaction: null, signature_client: false });
+    setRapportPhotos([]);
     setDetailModal(null);
   };
 
   const saveRapport = async () => {
     if (!rapportModal) return;
     if (!rapport.travaux_effectues.trim()) { toast.error('Les travaux effectués sont obligatoires'); return; }
-    const rapportData = { ...rapport, cloture_at: new Date().toISOString() };
+    const rapportData = { ...rapport, photos: rapportPhotos, cloture_at: new Date().toISOString() };
     await supabase.from('interventions').update({ 
       status: 'terminee' as const, 
       rapport_json: rapportData as unknown as Record<string, unknown> as any
@@ -278,6 +295,18 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                   {rapportJson.satisfaction && <span style={{ color: 'hsl(var(--warning))' }}>★ {rapportJson.satisfaction}/5</span>}
                   {rapportJson.signature_client && <span style={{ color: 'hsl(var(--success))' }}>✓ Signé par le client</span>}
                 </div>
+                {rapportJson.photos && rapportJson.photos.length > 0 && (
+                  <div style={{ marginTop: 10 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: 'hsl(var(--text3))', marginBottom: 6 }}>📷 Photos terrain ({rapportJson.photos.length})</div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {rapportJson.photos.map((url: string, i: number) => (
+                        <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+                          <img src={url} alt={`Photo ${i + 1}`} style={{ width: 70, height: 70, borderRadius: 8, objectFit: 'cover', border: '1px solid hsl(var(--border))' }} />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
             <div className="modal-footer">
@@ -345,8 +374,31 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
             {rapportStep === 2 && (
               <div>
                 <div className="form-group"><label className="form-label">Pièces et fournitures</label>
-                  <textarea className="form-textarea" style={{ minHeight: 110 }} placeholder="Référence pièces, quantités..." value={rapport.pieces_changees} onChange={e => setRapport(p => ({ ...p, pieces_changees: e.target.value }))} />
+                  <textarea className="form-textarea" style={{ minHeight: 90 }} placeholder="Référence pièces, quantités..." value={rapport.pieces_changees} onChange={e => setRapport(p => ({ ...p, pieces_changees: e.target.value }))} />
                 </div>
+
+                {/* Photo upload */}
+                <div className="form-group">
+                  <label className="form-label">📷 Photos terrain</label>
+                  <input type="file" ref={photoInputRef} style={{ display: 'none' }} accept="image/*" multiple onChange={e => {
+                    if (e.target.files && rapportModal) {
+                      Array.from(e.target.files).forEach(f => uploadPhoto(f, rapportModal.id));
+                    }
+                    if (photoInputRef.current) photoInputRef.current.value = '';
+                  }} />
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                    {rapportPhotos.map((url, i) => (
+                      <div key={i} style={{ position: 'relative', width: 80, height: 80, borderRadius: 8, overflow: 'hidden', border: '1px solid hsl(var(--border))' }}>
+                        <img src={url} alt={`Photo ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <button onClick={() => setRapportPhotos(p => p.filter((_, idx) => idx !== i))} style={{ position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: '50%', background: 'rgba(0,0,0,.6)', color: 'white', border: 'none', cursor: 'pointer', fontSize: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
+                      </div>
+                    ))}
+                    <button onClick={() => photoInputRef.current?.click()} disabled={uploadingPhoto} style={{ width: 80, height: 80, borderRadius: 8, border: '2px dashed hsl(var(--border2))', background: 'transparent', color: 'hsl(var(--text3))', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 11 }}>
+                      {uploadingPhoto ? '⏳' : <><Ico n="plus" size={16} />Ajouter</>}
+                    </button>
+                  </div>
+                </div>
+
                 <div className="form-group"><label className="form-label">Satisfaction client</label>
                   <div style={{ display: 'flex', gap: 8, marginTop: 6, alignItems: 'center' }}>
                     {[1, 2, 3, 4, 5].map(n => (
@@ -369,6 +421,16 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                       <span><span style={{ color: 'hsl(var(--text3))', fontWeight: 700, marginRight: 6 }}>Durée</span>{rapport.duree_heures}h</span>
                       {rapport.satisfaction && <span><span style={{ color: 'hsl(var(--text3))', fontWeight: 700, marginRight: 6 }}>Note</span>★ {rapport.satisfaction}/5</span>}
                     </div>
+                    {rapportPhotos.length > 0 && (
+                      <div style={{ marginTop: 8 }}>
+                        <span style={{ color: 'hsl(var(--text3))', fontWeight: 700, fontSize: 13 }}>📷 {rapportPhotos.length} photo(s)</span>
+                        <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                          {rapportPhotos.map((url, i) => (
+                            <img key={i} src={url} alt={`Photo ${i + 1}`} style={{ width: 50, height: 50, borderRadius: 6, objectFit: 'cover' }} />
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

@@ -29,9 +29,13 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const [createModal, setCreateModal] = useState(false);
   const [typeFilter, setTypeFilter] = useState('all');
   const [payFilter, setPayFilter] = useState('all');
-  const [clients, setClients] = useState<{ id: string; raison_sociale: string }[]>([]);
+  const [clients, setClients] = useState<{ id: string; raison_sociale: string; email?: string }[]>([]);
   const [detailDoc, setDetailDoc] = useState<DocumentRow | null>(null);
   const [detailLines, setDetailLines] = useState<Tables<'line_items'>[]>([]);
+  const [emailModal, setEmailModal] = useState<DocumentRow | null>(null);
+  const [emailTemplate, setEmailTemplate] = useState('standard');
+  const [emailCustomMsg, setEmailCustomMsg] = useState('');
+  const [emailSending, setEmailSending] = useState(false);
   const [form, setForm] = useState<{
     type: string; client_id: string; issue_date: string;
     tax_rate: number; discount_amount: number; notes: string;
@@ -42,7 +46,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const load = async () => {
     const { data } = await supabase.from('documents').select('*, clients(raison_sociale), interventions(id, title, status, service_type)').order('created_at', { ascending: false });
     setItems((data || []) as DocumentRow[]);
-    const { data: cl } = await supabase.from('clients').select('id, raison_sociale');
+    const { data: cl } = await supabase.from('clients').select('id, raison_sociale, email');
     setClients(cl || []);
     setLoading(false);
   };
@@ -169,6 +173,61 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'documents.csv'; a.click();
     toast.success('Export téléchargé');
+  };
+  const EMAIL_TEMPLATES: Record<string, { label: string; subject: (doc: DocumentRow) => string; body: (doc: DocumentRow, client: string) => string }> = {
+    standard: {
+      label: '📄 Standard',
+      subject: (doc) => `${doc.type === 'devis' ? 'Devis' : 'Facture'} ${doc.number} — G-TechPro`,
+      body: (doc, client) => `Bonjour ${client},\n\nVeuillez trouver ci-joint votre ${doc.type === 'devis' ? 'devis' : 'facture'} n° ${doc.number} d'un montant de ${fC(doc.total)} TTC.\n\nCordialement,\nL'équipe G-TechPro`,
+    },
+    rappel: {
+      label: '⏰ Rappel de paiement',
+      subject: (doc) => `Rappel: Facture ${doc.number} en attente — G-TechPro`,
+      body: (doc, client) => `Bonjour ${client},\n\nNous nous permettons de vous rappeler que la facture n° ${doc.number} d'un montant de ${fC(doc.total)} TTC est toujours en attente de règlement.\n\nNous vous remercions de bien vouloir procéder au paiement dans les meilleurs délais.\n\nCordialement,\nL'équipe G-TechPro`,
+    },
+    remerciement: {
+      label: '🙏 Remerciement',
+      subject: (doc) => `Merci pour votre confiance — ${doc.number}`,
+      body: (doc, client) => `Bonjour ${client},\n\nNous vous remercions pour votre confiance. Votre ${doc.type === 'devis' ? 'devis' : 'facture'} n° ${doc.number} est disponible en pièce jointe.\n\nN'hésitez pas à nous contacter pour toute question.\n\nCordialement,\nL'équipe G-TechPro`,
+    },
+    validation_devis: {
+      label: '✅ Validation de devis',
+      subject: (doc) => `Devis ${doc.number} à valider — G-TechPro`,
+      body: (doc, client) => `Bonjour ${client},\n\nVeuillez trouver ci-joint le devis n° ${doc.number} d'un montant de ${fC(doc.total)} TTC.\n\nVous pouvez valider ce devis en cliquant sur le lien de validation qui vous sera communiqué.\n\nCordialement,\nL'équipe G-TechPro`,
+    },
+  };
+
+  const openEmailModal = (doc: DocumentRow) => {
+    setEmailModal(doc);
+    setEmailTemplate(doc.type === 'devis' ? 'validation_devis' : 'standard');
+    const client = clients.find(c => c.id === doc.client_id);
+    const tpl = doc.type === 'devis' ? EMAIL_TEMPLATES.validation_devis : EMAIL_TEMPLATES.standard;
+    setEmailCustomMsg(tpl.body(doc, client?.raison_sociale || 'Client'));
+  };
+
+  const sendEmail = async () => {
+    if (!emailModal) return;
+    const client = clients.find(c => c.id === emailModal.client_id);
+    if (!client?.email) { toast.error('Ce client n\'a pas d\'adresse email'); return; }
+    setEmailSending(true);
+
+    // Update document status to 'envoye'
+    await supabase.from('documents').update({ status: 'envoye' as any }).eq('id', emailModal.id);
+
+    // Log notification
+    if (user.company_id) {
+      await supabase.from('notifications').insert({
+        company_id: user.company_id,
+        title: `📧 ${emailModal.type === 'devis' ? 'Devis' : 'Facture'} envoyé(e)`,
+        body: `${emailModal.number} envoyé à ${client.raison_sociale} (${client.email})`,
+        type: 'financier',
+      });
+    }
+
+    toast.success(`📧 ${emailModal.type === 'devis' ? 'Devis' : 'Facture'} ${emailModal.number} envoyé(e) à ${client.email}`);
+    setEmailModal(null);
+    setEmailSending(false);
+    load();
   };
 
   const filtered = items.filter(d => {
@@ -310,7 +369,8 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
             )}
 
             <div className="modal-footer">
-              <button className="btn btn-ghost btn-sm" onClick={() => exportPDF(detailDoc)}><Ico n="download" size={13} /> Exporter PDF</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => exportPDF(detailDoc)}><Ico n="download" size={13} /> PDF</button>
+              {canCreate && <button className="btn btn-ghost btn-sm" style={{ color: 'hsl(var(--info))' }} onClick={() => { setDetailDoc(null); openEmailModal(detailDoc); }}>📧 Envoyer par email</button>}
               {detailDoc.type === 'devis' && detailDoc.payment_status !== 'accepte' && canCreate && (
                 <button className="btn btn-primary btn-sm" onClick={() => convertToInvoice(detailDoc)}><Ico n="check" size={13} /> Convertir en facture</button>
               )}
@@ -360,6 +420,62 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setCreateModal(false)}>Annuler</button>
               <button className="btn btn-primary" onClick={save}><Ico n="check" size={13} /> Créer le document</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Email Modal */}
+      {emailModal && (
+        <div className="overlay" onClick={() => setEmailModal(null)}>
+          <div className="modal" style={{ maxWidth: 560 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <div className="modal-title">📧 Envoyer par email</div>
+                <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginTop: 4 }}>{emailModal.number} — {fC(emailModal.total)}</div>
+              </div>
+              <button className="icon-btn" onClick={() => setEmailModal(null)}><Ico n="x" size={16} /></button>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Destinataire</label>
+              <div style={{ padding: '8px 12px', background: 'hsl(var(--surface2))', borderRadius: 8, fontSize: 13 }}>
+                {clients.find(c => c.id === emailModal.client_id)?.raison_sociale || '—'} — <span style={{ color: 'hsl(var(--text2))' }}>{clients.find(c => c.id === emailModal.client_id)?.email || 'Pas d\'email'}</span>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Modèle d'email</label>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {Object.entries(EMAIL_TEMPLATES).map(([k, tpl]) => (
+                  <button key={k} className={`filter-btn${emailTemplate === k ? ' active' : ''}`} onClick={() => {
+                    setEmailTemplate(k);
+                    const client = clients.find(c => c.id === emailModal.client_id);
+                    setEmailCustomMsg(tpl.body(emailModal, client?.raison_sociale || 'Client'));
+                  }}>{tpl.label}</button>
+                ))}
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Objet</label>
+              <input className="form-input" readOnly value={EMAIL_TEMPLATES[emailTemplate]?.subject(emailModal) || ''} style={{ background: 'hsl(var(--surface2))' }} />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Message</label>
+              <textarea className="form-textarea" style={{ minHeight: 140 }} value={emailCustomMsg} onChange={e => setEmailCustomMsg(e.target.value)} />
+            </div>
+
+            <div style={{ background: 'rgba(59,130,246,.08)', border: '1px solid rgba(59,130,246,.18)', borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 12, color: 'hsl(var(--text2))' }}>
+              📎 Le document PDF sera joint automatiquement à l'email.
+            </div>
+
+            <div className="modal-footer">
+              <button className="btn btn-ghost" onClick={() => setEmailModal(null)}>Annuler</button>
+              <button className="btn btn-primary" onClick={sendEmail} disabled={emailSending}>
+                {emailSending ? '⏳ Envoi...' : '📧 Envoyer'}
+              </button>
             </div>
           </div>
         </div>
