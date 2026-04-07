@@ -230,7 +230,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     load();
   };
 
-
+  const filtered = items.filter(d => {
     if (typeFilter !== 'all' && d.type !== typeFilter) return false;
     if (payFilter !== 'all' && d.payment_status !== payFilter) return false;
     return true;
