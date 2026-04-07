@@ -424,6 +424,62 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
           </div>
         </div>
       )}
+
+      {/* Email Modal */}
+      {emailModal && (
+        <div className="overlay" onClick={() => setEmailModal(null)}>
+          <div className="modal" style={{ maxWidth: 560 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <div className="modal-title">📧 Envoyer par email</div>
+                <div style={{ fontSize: 12, color: 'hsl(var(--text2))', marginTop: 4 }}>{emailModal.number} — {fC(emailModal.total)}</div>
+              </div>
+              <button className="icon-btn" onClick={() => setEmailModal(null)}><Ico n="x" size={16} /></button>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Destinataire</label>
+              <div style={{ padding: '8px 12px', background: 'hsl(var(--surface2))', borderRadius: 8, fontSize: 13 }}>
+                {clients.find(c => c.id === emailModal.client_id)?.raison_sociale || '—'} — <span style={{ color: 'hsl(var(--text2))' }}>{clients.find(c => c.id === emailModal.client_id)?.email || 'Pas d\'email'}</span>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Modèle d'email</label>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {Object.entries(EMAIL_TEMPLATES).map(([k, tpl]) => (
+                  <button key={k} className={`filter-btn${emailTemplate === k ? ' active' : ''}`} onClick={() => {
+                    setEmailTemplate(k);
+                    const client = clients.find(c => c.id === emailModal.client_id);
+                    setEmailCustomMsg(tpl.body(emailModal, client?.raison_sociale || 'Client'));
+                  }}>{tpl.label}</button>
+                ))}
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Objet</label>
+              <input className="form-input" readOnly value={EMAIL_TEMPLATES[emailTemplate]?.subject(emailModal) || ''} style={{ background: 'hsl(var(--surface2))' }} />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Message</label>
+              <textarea className="form-textarea" style={{ minHeight: 140 }} value={emailCustomMsg} onChange={e => setEmailCustomMsg(e.target.value)} />
+            </div>
+
+            <div style={{ background: 'rgba(59,130,246,.08)', border: '1px solid rgba(59,130,246,.18)', borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 12, color: 'hsl(var(--text2))' }}>
+              📎 Le document PDF sera joint automatiquement à l'email.
+            </div>
+
+            <div className="modal-footer">
+              <button className="btn btn-ghost" onClick={() => setEmailModal(null)}>Annuler</button>
+              <button className="btn btn-primary" onClick={sendEmail} disabled={emailSending}>
+                {emailSending ? '⏳ Envoi...' : '📧 Envoyer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
