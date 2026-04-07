@@ -29,9 +29,13 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const [createModal, setCreateModal] = useState(false);
   const [typeFilter, setTypeFilter] = useState('all');
   const [payFilter, setPayFilter] = useState('all');
-  const [clients, setClients] = useState<{ id: string; raison_sociale: string }[]>([]);
+  const [clients, setClients] = useState<{ id: string; raison_sociale: string; email?: string }[]>([]);
   const [detailDoc, setDetailDoc] = useState<DocumentRow | null>(null);
   const [detailLines, setDetailLines] = useState<Tables<'line_items'>[]>([]);
+  const [emailModal, setEmailModal] = useState<DocumentRow | null>(null);
+  const [emailTemplate, setEmailTemplate] = useState('standard');
+  const [emailCustomMsg, setEmailCustomMsg] = useState('');
+  const [emailSending, setEmailSending] = useState(false);
   const [form, setForm] = useState<{
     type: string; client_id: string; issue_date: string;
     tax_rate: number; discount_amount: number; notes: string;
