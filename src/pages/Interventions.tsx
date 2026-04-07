@@ -47,6 +47,21 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   const [form, setForm] = useState({ title: '', type: 'Maintenance', priority: 'normale' as string, client_id: '', assigned_to: '', description: '', scheduled_at: '', service_type: 'depannage' as string });
   const canCreate = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
   const [generatingInvoice, setGeneratingInvoice] = useState(false);
+  const [rapportPhotos, setRapportPhotos] = useState<string[]>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const uploadPhoto = async (file: File, interventionId: string) => {
+    setUploadingPhoto(true);
+    const ext = file.name.split('.').pop();
+    const path = `rapports/${interventionId}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from('attachments').upload(path, file);
+    if (error) { toast.error('Erreur upload'); setUploadingPhoto(false); return; }
+    const { data: urlData } = supabase.storage.from('attachments').getPublicUrl(path);
+    setRapportPhotos(p => [...p, urlData.publicUrl]);
+    setUploadingPhoto(false);
+    toast.success('Photo ajoutée');
+  };
 
   const generateInvoice = async (item: InterventionRow) => {
     if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
