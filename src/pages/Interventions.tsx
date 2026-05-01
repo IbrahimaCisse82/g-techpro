@@ -473,6 +473,20 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                     )}
                   </div>
                 </div>
+
+                <div className="form-group">
+                  <label className="form-label">Nom du signataire (client)</label>
+                  <input
+                    className="form-input"
+                    placeholder="Nom et prénom de la personne qui signe..."
+                    value={signataireNom}
+                    onChange={e => setSignataireNom(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">✍️ Signature du client</label>
+                  <SignaturePad onChange={setSignatureData} />
+                </div>
               </div>
             )}
             <div className="modal-footer">
