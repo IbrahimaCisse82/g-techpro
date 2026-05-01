@@ -49,6 +49,7 @@ export type Database = {
       }
       clients: {
         Row: {
+          address: string | null
           category: string
           city: string
           company_id: string
@@ -64,6 +65,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          address?: string | null
           category?: string
           city?: string
           company_id: string
@@ -79,6 +81,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          address?: string | null
           category?: string
           city?: string
           company_id?: string
