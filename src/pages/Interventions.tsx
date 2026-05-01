@@ -7,11 +7,12 @@ import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
+import SignaturePad from '@/components/SignaturePad';
 
 interface Props { user: AppUser; }
 
 type InterventionRow = Tables<'interventions'> & {
-  clients?: { raison_sociale: string } | null;
+  clients?: { raison_sociale: string; address?: string | null; city?: string | null; postal_code?: string | null } | null;
   profiles?: { first_name: string; last_name: string } | null;
 };
 
@@ -31,6 +32,8 @@ interface RapportData {
   signature_client: boolean;
   cloture_at?: string;
   photos?: string[];
+  signature_dataurl?: string | null;
+  signataire_nom?: string;
 }
 
 const InterventionsPage: React.FC<Props> = ({ user }) => {
@@ -50,6 +53,17 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   const [rapportPhotos, setRapportPhotos] = useState<string[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const [signatureData, setSignatureData] = useState<string | null>(null);
+  const [signataireNom, setSignataireNom] = useState('');
+
+  const openItinerary = (c?: { address?: string | null; city?: string | null; postal_code?: string | null; raison_sociale?: string } | null) => {
+    if (!c) { toast.error('Aucun client'); return; }
+    const parts = [c.address, c.postal_code, c.city].filter(Boolean).join(' ');
+    const query = parts || c.raison_sociale || '';
+    if (!query) { toast.error('Aucune adresse renseignée pour ce client'); return; }
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   const uploadPhoto = async (file: File, interventionId: string) => {
     setUploadingPhoto(true);
@@ -145,7 +159,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
 
   const load = useCallback(async () => {
     let query = supabase.from('interventions')
-      .select('*, clients(raison_sociale)')
+      .select('*, clients(raison_sociale, address, city, postal_code)')
       .order('scheduled_at', { ascending: false });
     const { data } = await query;
     setItems((data as unknown as InterventionRow[]) || []);
@@ -176,13 +190,22 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
     setRapportModal({ ...item }); setRapportStep(1);
     setRapport({ travaux_effectues: '', pieces_changees: '', observations: '', duree_heures: 1, type_resolution: '', satisfaction: null, signature_client: false });
     setRapportPhotos([]);
+    setSignatureData(null);
+    setSignataireNom('');
     setDetailModal(null);
   };
 
   const saveRapport = async () => {
     if (!rapportModal) return;
     if (!rapport.travaux_effectues.trim()) { toast.error('Les travaux effectués sont obligatoires'); return; }
-    const rapportData = { ...rapport, photos: rapportPhotos, cloture_at: new Date().toISOString() };
+    const rapportData: RapportData = {
+      ...rapport,
+      photos: rapportPhotos,
+      cloture_at: new Date().toISOString(),
+      signature_dataurl: signatureData,
+      signature_client: !!signatureData,
+      signataire_nom: signataireNom,
+    };
     await supabase.from('interventions').update({ 
       status: 'terminee' as const, 
       rapport_json: rapportData as unknown as Record<string, unknown> as any
@@ -280,7 +303,19 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
               <button className="icon-btn" onClick={() => setDetailModal(null)}><Ico n="x" size={16} /></button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 16 }}>
-              <div className="fin-kpi"><div className="fin-kpi-label">Client</div><div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>{detailModal.clients?.raison_sociale || '—'}</div></div>
+              <div className="fin-kpi">
+                <div className="fin-kpi-label">Client</div>
+                <div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>{detailModal.clients?.raison_sociale || '—'}</div>
+                {(detailModal.clients?.address || detailModal.clients?.city) && (
+                  <button
+                    onClick={() => openItinerary(detailModal.clients)}
+                    style={{ marginTop: 6, fontSize: 11, color: 'hsl(var(--primary))', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                    title="Ouvrir l'itinéraire dans Google Maps"
+                  >
+                    📍 {[detailModal.clients?.address, detailModal.clients?.city].filter(Boolean).join(', ')} <span style={{ textDecoration: 'underline' }}>· Itinéraire</span>
+                  </button>
+                )}
+              </div>
               <div className="fin-kpi"><div className="fin-kpi-label">Technicien</div><div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>{detailModal.profiles ? detailModal.profiles.first_name + ' ' + detailModal.profiles.last_name : 'Non assigné'}</div></div>
               <div className="fin-kpi"><div className="fin-kpi-label">Date planifiée</div><div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>{fDT(detailModal.scheduled_at)}</div></div>
               <div className="fin-kpi"><div className="fin-kpi-label">Type</div><div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>{detailModal.type}</div></div>
@@ -295,6 +330,14 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                   {rapportJson.satisfaction && <span style={{ color: 'hsl(var(--warning))' }}>★ {rapportJson.satisfaction}/5</span>}
                   {rapportJson.signature_client && <span style={{ color: 'hsl(var(--success))' }}>✓ Signé par le client</span>}
                 </div>
+                {rapportJson.signature_dataurl && (
+                  <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid hsl(var(--border))' }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: 'hsl(var(--text3))', marginBottom: 6 }}>
+                      ✍️ Signature{rapportJson.signataire_nom ? ` — ${rapportJson.signataire_nom}` : ''}
+                    </div>
+                    <img src={rapportJson.signature_dataurl} alt="Signature client" style={{ maxWidth: 240, height: 'auto', background: '#fff', border: '1px solid hsl(var(--border))', borderRadius: 6, padding: 4 }} />
+                  </div>
+                )}
                 {rapportJson.photos && rapportJson.photos.length > 0 && (
                   <div style={{ marginTop: 10 }}>
                     <div style={{ fontSize: 11, fontWeight: 700, color: 'hsl(var(--text3))', marginBottom: 6 }}>📷 Photos terrain ({rapportJson.photos.length})</div>
@@ -311,6 +354,11 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
             )}
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setDetailModal(null)}>Fermer</button>
+              {(detailModal.clients?.address || detailModal.clients?.city) && (
+                <button className="btn btn-ghost btn-sm" onClick={() => openItinerary(detailModal.clients)}>
+                  🗺️ Itinéraire
+                </button>
+              )}
               {detailModal.status === 'planifiee' && canCreate && <button className="btn btn-success" onClick={() => changeStatus(detailModal, 'en_cours')}><Ico n="check" size={13} /> Démarrer</button>}
               {detailModal.status === 'en_cours' && <button className="btn btn-primary" onClick={() => openRapport(detailModal)}><Ico n="pen" size={13} /> Rapport de clôture</button>}
               {detailModal.status === 'terminee' && (
@@ -432,6 +480,20 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                       </div>
                     )}
                   </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Nom du signataire (client)</label>
+                  <input
+                    className="form-input"
+                    placeholder="Nom et prénom de la personne qui signe..."
+                    value={signataireNom}
+                    onChange={e => setSignataireNom(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">✍️ Signature du client</label>
+                  <SignaturePad onChange={setSignatureData} />
                 </div>
               </div>
             )}

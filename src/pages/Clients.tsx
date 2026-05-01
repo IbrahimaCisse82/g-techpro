@@ -22,7 +22,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
   const [selectedClient, setSelectedClient] = useState<ClientRow | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<ClientRow | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
-  const [form, setForm] = useState({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' });
+  const [form, setForm] = useState({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '', address: '' });
   const canEdit = ['super_admin', 'admin_entreprise'].includes(user.role);
 
   const load = useCallback(async () => {
@@ -46,7 +46,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
       toast.success('Client créé');
     }
     setModal(false); setEditClient(null);
-    setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' });
+    setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '', address: '' });
     load();
   };
 
@@ -119,7 +119,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
             <td><StatusBadge status={c.is_active ? 'active' : 'suspended'} /></td>
             <td>
               <div style={{ display: 'flex', gap: 5 }}>
-                {canEdit && <button className="icon-btn" title="Modifier" onClick={e => { e.stopPropagation(); setEditClient(c); setForm({ raison_sociale: c.raison_sociale, email: c.email, phone: c.phone, city: c.city, category: c.category, postal_code: c.postal_code }); setModal(true); }}><Ico n="edit" size={13} /></button>}
+                {canEdit && <button className="icon-btn" title="Modifier" onClick={e => { e.stopPropagation(); setEditClient(c); setForm({ raison_sociale: c.raison_sociale, email: c.email, phone: c.phone, city: c.city, category: c.category, postal_code: c.postal_code, address: (c as any).address || '' }); setModal(true); }}><Ico n="edit" size={13} /></button>}
                 {canEdit && <button className="icon-btn" title={c.is_active ? 'Désactiver' : 'Réactiver'} onClick={e => { e.stopPropagation(); toggleActive(c); }}><Ico n={c.is_active ? 'eyeOff' : 'eye'} size={13} /></button>}
                 {canEdit && <button className="icon-btn" title="Supprimer" onClick={e => { e.stopPropagation(); setConfirmDelete(c); }} style={{ color: 'hsl(var(--destructive))' }}><Ico n="trash" size={13} /></button>}
                 <button className="btn btn-ghost btn-sm" onClick={() => setSelectedClient(c)}>Voir →</button>
@@ -141,6 +141,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
               <div className="form-group"><label className="form-label">Email</label><input className="form-input" type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} /></div>
               <div className="form-group"><label className="form-label">Téléphone</label><input className="form-input" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} /></div>
             </div>
+            <div className="form-group"><label className="form-label">📍 Adresse complète</label><input className="form-input" placeholder="N°, rue, quartier..." value={form.address} onChange={e => setForm(p => ({ ...p, address: e.target.value }))} /></div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="form-group"><label className="form-label">Ville</label><input className="form-input" value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))} /></div>
               <div className="form-group"><label className="form-label">Code postal</label><input className="form-input" value={form.postal_code} onChange={e => setForm(p => ({ ...p, postal_code: e.target.value }))} /></div>
@@ -152,7 +153,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
               </select>
             </div>
             <div className="modal-footer">
-              <button className="btn btn-ghost" onClick={() => { setModal(false); setEditClient(null); setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' }); }}>Annuler</button>
+              <button className="btn btn-ghost" onClick={() => { setModal(false); setEditClient(null); setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '', address: '' }); }}>Annuler</button>
               <button className="btn btn-primary" onClick={save}><Ico n="check" size={13} /> {editClient ? 'Mettre à jour' : 'Créer le client'}</button>
             </div>
           </div>
