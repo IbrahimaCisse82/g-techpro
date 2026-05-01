@@ -7,11 +7,12 @@ import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
+import SignaturePad from '@/components/SignaturePad';
 
 interface Props { user: AppUser; }
 
 type InterventionRow = Tables<'interventions'> & {
-  clients?: { raison_sociale: string } | null;
+  clients?: { raison_sociale: string; address?: string | null; city?: string | null; postal_code?: string | null } | null;
   profiles?: { first_name: string; last_name: string } | null;
 };
 
@@ -31,6 +32,8 @@ interface RapportData {
   signature_client: boolean;
   cloture_at?: string;
   photos?: string[];
+  signature_dataurl?: string | null;
+  signataire_nom?: string;
 }
 
 const InterventionsPage: React.FC<Props> = ({ user }) => {
@@ -50,6 +53,17 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   const [rapportPhotos, setRapportPhotos] = useState<string[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const [signatureData, setSignatureData] = useState<string | null>(null);
+  const [signataireNom, setSignataireNom] = useState('');
+
+  const openItinerary = (c?: { address?: string | null; city?: string | null; postal_code?: string | null; raison_sociale?: string } | null) => {
+    if (!c) { toast.error('Aucun client'); return; }
+    const parts = [c.address, c.postal_code, c.city].filter(Boolean).join(' ');
+    const query = parts || c.raison_sociale || '';
+    if (!query) { toast.error('Aucune adresse renseignée pour ce client'); return; }
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   const uploadPhoto = async (file: File, interventionId: string) => {
     setUploadingPhoto(true);
@@ -145,7 +159,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
 
   const load = useCallback(async () => {
     let query = supabase.from('interventions')
-      .select('*, clients(raison_sociale)')
+      .select('*, clients(raison_sociale, address, city, postal_code)')
       .order('scheduled_at', { ascending: false });
     const { data } = await query;
     setItems((data as unknown as InterventionRow[]) || []);
@@ -176,13 +190,22 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
     setRapportModal({ ...item }); setRapportStep(1);
     setRapport({ travaux_effectues: '', pieces_changees: '', observations: '', duree_heures: 1, type_resolution: '', satisfaction: null, signature_client: false });
     setRapportPhotos([]);
+    setSignatureData(null);
+    setSignataireNom('');
     setDetailModal(null);
   };
 
   const saveRapport = async () => {
     if (!rapportModal) return;
     if (!rapport.travaux_effectues.trim()) { toast.error('Les travaux effectués sont obligatoires'); return; }
-    const rapportData = { ...rapport, photos: rapportPhotos, cloture_at: new Date().toISOString() };
+    const rapportData: RapportData = {
+      ...rapport,
+      photos: rapportPhotos,
+      cloture_at: new Date().toISOString(),
+      signature_dataurl: signatureData,
+      signature_client: !!signatureData,
+      signataire_nom: signataireNom,
+    };
     await supabase.from('interventions').update({ 
       status: 'terminee' as const, 
       rapport_json: rapportData as unknown as Record<string, unknown> as any
