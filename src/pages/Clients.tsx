@@ -22,7 +22,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
   const [selectedClient, setSelectedClient] = useState<ClientRow | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<ClientRow | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
-  const [form, setForm] = useState({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' });
+  const [form, setForm] = useState({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '', address: '' });
   const canEdit = ['super_admin', 'admin_entreprise'].includes(user.role);
 
   const load = useCallback(async () => {
@@ -46,7 +46,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
       toast.success('Client créé');
     }
     setModal(false); setEditClient(null);
-    setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '' });
+    setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '', address: '' });
     load();
   };
 
