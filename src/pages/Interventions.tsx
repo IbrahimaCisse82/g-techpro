@@ -330,6 +330,14 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                   {rapportJson.satisfaction && <span style={{ color: 'hsl(var(--warning))' }}>★ {rapportJson.satisfaction}/5</span>}
                   {rapportJson.signature_client && <span style={{ color: 'hsl(var(--success))' }}>✓ Signé par le client</span>}
                 </div>
+                {rapportJson.signature_dataurl && (
+                  <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid hsl(var(--border))' }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: 'hsl(var(--text3))', marginBottom: 6 }}>
+                      ✍️ Signature{rapportJson.signataire_nom ? ` — ${rapportJson.signataire_nom}` : ''}
+                    </div>
+                    <img src={rapportJson.signature_dataurl} alt="Signature client" style={{ maxWidth: 240, height: 'auto', background: '#fff', border: '1px solid hsl(var(--border))', borderRadius: 6, padding: 4 }} />
+                  </div>
+                )}
                 {rapportJson.photos && rapportJson.photos.length > 0 && (
                   <div style={{ marginTop: 10 }}>
                     <div style={{ fontSize: 11, fontWeight: 700, color: 'hsl(var(--text3))', marginBottom: 6 }}>📷 Photos terrain ({rapportJson.photos.length})</div>
