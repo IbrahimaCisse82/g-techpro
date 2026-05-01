@@ -303,7 +303,19 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
               <button className="icon-btn" onClick={() => setDetailModal(null)}><Ico n="x" size={16} /></button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 16 }}>
-              <div className="fin-kpi"><div className="fin-kpi-label">Client</div><div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>{detailModal.clients?.raison_sociale || '—'}</div></div>
+              <div className="fin-kpi">
+                <div className="fin-kpi-label">Client</div>
+                <div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>{detailModal.clients?.raison_sociale || '—'}</div>
+                {(detailModal.clients?.address || detailModal.clients?.city) && (
+                  <button
+                    onClick={() => openItinerary(detailModal.clients)}
+                    style={{ marginTop: 6, fontSize: 11, color: 'hsl(var(--primary))', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                    title="Ouvrir l'itinéraire dans Google Maps"
+                  >
+                    📍 {[detailModal.clients?.address, detailModal.clients?.city].filter(Boolean).join(', ')} <span style={{ textDecoration: 'underline' }}>· Itinéraire</span>
+                  </button>
+                )}
+              </div>
               <div className="fin-kpi"><div className="fin-kpi-label">Technicien</div><div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>{detailModal.profiles ? detailModal.profiles.first_name + ' ' + detailModal.profiles.last_name : 'Non assigné'}</div></div>
               <div className="fin-kpi"><div className="fin-kpi-label">Date planifiée</div><div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>{fDT(detailModal.scheduled_at)}</div></div>
               <div className="fin-kpi"><div className="fin-kpi-label">Type</div><div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>{detailModal.type}</div></div>
@@ -334,6 +346,11 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
             )}
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setDetailModal(null)}>Fermer</button>
+              {(detailModal.clients?.address || detailModal.clients?.city) && (
+                <button className="btn btn-ghost btn-sm" onClick={() => openItinerary(detailModal.clients)}>
+                  🗺️ Itinéraire
+                </button>
+              )}
               {detailModal.status === 'planifiee' && canCreate && <button className="btn btn-success" onClick={() => changeStatus(detailModal, 'en_cours')}><Ico n="check" size={13} /> Démarrer</button>}
               {detailModal.status === 'en_cours' && <button className="btn btn-primary" onClick={() => openRapport(detailModal)}><Ico n="pen" size={13} /> Rapport de clôture</button>}
               {detailModal.status === 'terminee' && (
