@@ -37,6 +37,15 @@ const AppContent: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
+  const [isOffline, setIsOffline] = useState(!navigator.onLine);
+
+  useEffect(() => {
+    const on = () => setIsOffline(false);
+    const off = () => setIsOffline(true);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -200,6 +209,11 @@ const AppContent: React.FC = () => {
   return (
     <>
       <div className="app-shell">
+        {isOffline && (
+          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9999, background: 'hsl(var(--warning))', color: '#000', textAlign: 'center', padding: '6px 12px', fontSize: 12, fontWeight: 600 }}>
+            📴 Mode hors-ligne — les données affichées proviennent du cache. Les actions seront synchronisées au retour du réseau.
+          </div>
+        )}
         {/* ─── Sidebar ─── */}
         <aside className={`app-sidebar${sidebarCollapsed ? ' collapsed' : ''}`}>
           {/* Logo */}
