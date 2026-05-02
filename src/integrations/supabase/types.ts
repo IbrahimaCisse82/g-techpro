@@ -151,6 +151,60 @@ export type Database = {
         }
         Relationships: []
       }
+      contracts: {
+        Row: {
+          amount_ht: number
+          auto_generate: boolean
+          client_id: string
+          company_id: string
+          created_at: string
+          default_assigned_to: string | null
+          description: string
+          end_date: string | null
+          frequency: string
+          id: string
+          intervention_type: string
+          next_due_date: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          amount_ht?: number
+          auto_generate?: boolean
+          client_id: string
+          company_id: string
+          created_at?: string
+          default_assigned_to?: string | null
+          description?: string
+          end_date?: string | null
+          frequency?: string
+          id?: string
+          intervention_type?: string
+          next_due_date?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          amount_ht?: number
+          auto_generate?: boolean
+          client_id?: string
+          company_id?: string
+          created_at?: string
+          default_assigned_to?: string | null
+          description?: string
+          end_date?: string | null
+          frequency?: string
+          id?: string
+          intervention_type?: string
+          next_due_date?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       conversations: {
         Row: {
           company_id: string
@@ -498,6 +552,123 @@ export type Database = {
           },
         ]
       }
+      stock_items: {
+        Row: {
+          category: string
+          company_id: string
+          created_at: string
+          designation: string
+          id: string
+          is_active: boolean
+          location: string
+          quantity: number
+          reference: string
+          supplier: string
+          threshold: number
+          unit: string
+          unit_price: number
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          company_id: string
+          created_at?: string
+          designation: string
+          id?: string
+          is_active?: boolean
+          location?: string
+          quantity?: number
+          reference?: string
+          supplier?: string
+          threshold?: number
+          unit?: string
+          unit_price?: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          company_id?: string
+          created_at?: string
+          designation?: string
+          id?: string
+          is_active?: boolean
+          location?: string
+          quantity?: number
+          reference?: string
+          supplier?: string
+          threshold?: number
+          unit?: string
+          unit_price?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      stock_movements: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          intervention_id: string | null
+          movement_type: string
+          notes: string
+          quantity: number
+          stock_item_id: string
+          user_id: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          intervention_id?: string | null
+          movement_type?: string
+          notes?: string
+          quantity: number
+          stock_item_id: string
+          user_id?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          intervention_id?: string | null
+          movement_type?: string
+          notes?: string
+          quantity?: number
+          stock_item_id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      technician_locations: {
+        Row: {
+          accuracy: number | null
+          company_id: string
+          is_sharing: boolean
+          latitude: number
+          longitude: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          accuracy?: number | null
+          company_id: string
+          is_sharing?: boolean
+          latitude: number
+          longitude: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accuracy?: number | null
+          company_id?: string
+          is_sharing?: boolean
+          latitude?: number
+          longitude?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -521,6 +692,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      generate_contract_intervention: {
+        Args: { _contract_id: string }
+        Returns: string
+      }
       get_user_company_id: { Args: { _user_id: string }; Returns: string }
       get_user_role: {
         Args: { _user_id: string }
