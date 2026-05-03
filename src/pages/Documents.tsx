@@ -7,7 +7,7 @@ import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
-import { generateDocumentPDF } from '@/lib/pdfExport';
+
 
 interface Props { user: AppUser; }
 
@@ -93,26 +93,16 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   };
 
   const exportPDF = async (doc: DocumentRow) => {
-    const { data: lines } = await supabase.from('line_items').select('*').eq('document_id', doc.id);
-    const { data: client } = await supabase.from('clients').select('raison_sociale, email, phone, city').eq('id', doc.client_id).single();
-    generateDocumentPDF({
-      number: doc.number,
-      type: doc.type,
-      issue_date: doc.issue_date,
-      client_name: client?.raison_sociale || doc.clients?.raison_sociale || '—',
-      client_email: client?.email || '',
-      client_phone: client?.phone || '',
-      client_city: client?.city || '',
-      subtotal: doc.subtotal,
-      discount_amount: doc.discount_amount,
-      tax_rate: doc.tax_rate,
-      tax_amount: doc.tax_amount,
-      total: doc.total,
-      notes: doc.notes,
-      payment_status: doc.payment_status,
-      lines: (lines || []).map(l => ({ description: l.description, quantity: l.quantity, unit: l.unit, unit_price: l.unit_price })),
+    toast.info('Génération du PDF en cours…');
+    const { data, error } = await supabase.functions.invoke('generate-document-pdf', {
+      body: { document_id: doc.id },
     });
-    toast.success('PDF ouvert pour impression');
+    if (error || !data?.url) {
+      toast.error(error?.message || 'Erreur génération PDF');
+      return;
+    }
+    window.open(data.url, '_blank');
+    toast.success('PDF prêt');
   };
 
   const deleteDoc = async (doc: DocumentRow) => {
