@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => ({
       registerType: "autoUpdate",
       devOptions: { enabled: false },
       includeAssets: ["favicon.ico", "robots.txt"],
+      strategies: "generateSW",
       manifest: {
         name: "G-TechPro",
         short_name: "G-TechPro",
@@ -34,6 +35,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
+        importScripts: ["/sw-push.js"],
         navigateFallbackDenylist: [/^\/~oauth/, /^\/validate-devis/],
         runtimeCaching: [
           {
