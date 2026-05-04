@@ -21,9 +21,10 @@ import ValidateDevisPage from '@/pages/ValidateDevis';
 import StockPage from '@/pages/Stock';
 import ContractsPage from '@/pages/Contracts';
 import LiveMapPage from '@/pages/LiveMap';
+import UnavailabilitiesPage from '@/pages/Unavailabilities';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
@@ -151,6 +152,7 @@ const AppContent: React.FC = () => {
     ...(!isTech ? [{ id: 'documents' as PageId, icon: 'documents', label: 'Documents', sec: 'Gestion' }] : []),
     { id: 'calendar', icon: 'calendar', label: 'Planning', sec: 'Gestion' },
     { id: 'livemap' as PageId, icon: 'pin', label: 'Carte temps réel', sec: 'Gestion' },
+    { id: 'unavail' as PageId, icon: 'calendar', label: 'Indisponibilités', sec: 'Gestion' },
     ...(!isTech ? [{ id: 'contracts' as PageId, icon: 'refresh', label: 'Contrats', sec: 'Gestion' }] : []),
     ...(!isTech ? [{ id: 'stock' as PageId, icon: 'box', label: 'Stock', sec: 'Gestion' }] : []),
     ...(!isTech && !isAssistant ? [{ id: 'finance' as PageId, icon: 'finance', label: 'Finances', sec: 'Gestion' }] : []),
@@ -166,10 +168,10 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'contracts', 'stock', 'finance', 'messages', 'users', 'activity'],
-    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'contracts', 'stock', 'finance', 'messages', 'users', 'activity'],
-    assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'contracts', 'stock', 'messages'],
-    technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'livemap', 'messages'],
+    super_admin: ['dashboard', 'companies', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'messages', 'users', 'activity'],
+    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'messages', 'users', 'activity'],
+    assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'messages'],
+    technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'livemap', 'unavail', 'messages'],
   };
   const allowed = ALLOWED[user.role] || ['dashboard'];
   const safePage = allowed.includes(page) ? page : 'dashboard';
@@ -190,6 +192,7 @@ const AppContent: React.FC = () => {
       case 'stock': return <StockPage user={user} />;
       case 'contracts': return <ContractsPage user={user} />;
       case 'livemap': return <LiveMapPage user={user} />;
+      case 'unavail': return <UnavailabilitiesPage user={user} />;
       default: return <Dashboard user={user} />;
     }
   };
