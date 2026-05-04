@@ -21,6 +21,7 @@ import ValidateDevisPage from '@/pages/ValidateDevis';
 import StockPage from '@/pages/Stock';
 import ContractsPage from '@/pages/Contracts';
 import LiveMapPage from '@/pages/LiveMap';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 
 type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap';
 
@@ -38,6 +39,17 @@ const AppContent: React.FC = () => {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const { supported: pushSupported, permission: pushPerm, subscribe: subscribePush } = usePushNotifications(user?.user_id || null, user?.company_id || null);
+
+  useEffect(() => {
+    if (user && pushSupported && pushPerm === 'default') {
+      // Auto-prompt techniciens at first login (others can opt-in via UI later)
+      if (user.role === 'technicien') {
+        const t = setTimeout(() => { subscribePush(); }, 3000);
+        return () => clearTimeout(t);
+      }
+    }
+  }, [user, pushSupported, pushPerm, subscribePush]);
 
   useEffect(() => {
     const on = () => setIsOffline(false);
