@@ -117,7 +117,10 @@ export type Database = {
           monthly_revenue: number
           name: string
           plan: string
+          plan_id: string | null
           status: string
+          subscription_end: string | null
+          subscription_start: string | null
           updated_at: string
           user_count: number
         }
@@ -131,7 +134,10 @@ export type Database = {
           monthly_revenue?: number
           name: string
           plan?: string
+          plan_id?: string | null
           status?: string
+          subscription_end?: string | null
+          subscription_start?: string | null
           updated_at?: string
           user_count?: number
         }
@@ -145,7 +151,10 @@ export type Database = {
           monthly_revenue?: number
           name?: string
           plan?: string
+          plan_id?: string | null
           status?: string
+          subscription_end?: string | null
+          subscription_start?: string | null
           updated_at?: string
           user_count?: number
         }
@@ -246,6 +255,7 @@ export type Database = {
           notes: string | null
           number: string
           payment_status: Database["public"]["Enums"]["payment_status"]
+          revision_comment: string | null
           status: Database["public"]["Enums"]["document_status"]
           subtotal: number
           tax_amount: number
@@ -255,6 +265,7 @@ export type Database = {
           updated_at: string
           validated_at: string | null
           validation_token: string | null
+          version: number
         }
         Insert: {
           client_id: string
@@ -267,6 +278,7 @@ export type Database = {
           notes?: string | null
           number: string
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          revision_comment?: string | null
           status?: Database["public"]["Enums"]["document_status"]
           subtotal?: number
           tax_amount?: number
@@ -276,6 +288,7 @@ export type Database = {
           updated_at?: string
           validated_at?: string | null
           validation_token?: string | null
+          version?: number
         }
         Update: {
           client_id?: string
@@ -288,6 +301,7 @@ export type Database = {
           notes?: string | null
           number?: string
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          revision_comment?: string | null
           status?: Database["public"]["Enums"]["document_status"]
           subtotal?: number
           tax_amount?: number
@@ -297,6 +311,7 @@ export type Database = {
           updated_at?: string
           validated_at?: string | null
           validation_token?: string | null
+          version?: number
         }
         Relationships: [
           {
@@ -552,6 +567,72 @@ export type Database = {
           },
         ]
       }
+      push_subscriptions: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          endpoint: string
+          id: string
+          keys_auth: string
+          keys_p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          endpoint: string
+          id?: string
+          keys_auth: string
+          keys_p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          endpoint?: string
+          id?: string
+          keys_auth?: string
+          keys_p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      quote_revisions: {
+        Row: {
+          comment: string
+          company_id: string
+          created_at: string
+          document_id: string
+          id: string
+          requested_by_email: string | null
+          snapshot: Json | null
+          version: number
+        }
+        Insert: {
+          comment?: string
+          company_id: string
+          created_at?: string
+          document_id: string
+          id?: string
+          requested_by_email?: string | null
+          snapshot?: Json | null
+          version: number
+        }
+        Update: {
+          comment?: string
+          company_id?: string
+          created_at?: string
+          document_id?: string
+          id?: string
+          requested_by_email?: string | null
+          snapshot?: Json | null
+          version?: number
+        }
+        Relationships: []
+      }
       stock_items: {
         Row: {
           category: string
@@ -639,6 +720,42 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_plans: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          max_interventions_per_month: number
+          max_storage_gb: number
+          max_users: number
+          name: string
+          price_monthly: number
+          price_yearly: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          max_interventions_per_month?: number
+          max_storage_gb?: number
+          max_users?: number
+          name: string
+          price_monthly?: number
+          price_yearly?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          max_interventions_per_month?: number
+          max_storage_gb?: number
+          max_users?: number
+          name?: string
+          price_monthly?: number
+          price_yearly?: number
+        }
+        Relationships: []
+      }
       technician_locations: {
         Row: {
           accuracy: number | null
@@ -669,6 +786,39 @@ export type Database = {
         }
         Relationships: []
       }
+      technician_unavailabilities: {
+        Row: {
+          company_id: string
+          created_at: string
+          end_at: string
+          id: string
+          reason: string
+          start_at: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          end_at: string
+          id?: string
+          reason?: string
+          start_at: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          end_at?: string
+          id?: string
+          reason?: string
+          start_at?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -692,6 +842,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_intervention_quota: {
+        Args: { _company_id: string }
+        Returns: boolean
+      }
       generate_contract_intervention: {
         Args: { _contract_id: string }
         Returns: string
@@ -711,7 +865,12 @@ export type Database = {
     }
     Enums: {
       app_role: "super_admin" | "admin_entreprise" | "technicien" | "assistant"
-      document_status: "brouillon" | "envoye" | "valide" | "annule"
+      document_status:
+        | "brouillon"
+        | "envoye"
+        | "valide"
+        | "annule"
+        | "en_revision"
       document_type: "facture" | "devis" | "avoir"
       intervention_priority: "normale" | "haute" | "urgente"
       intervention_status:
@@ -850,7 +1009,13 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["super_admin", "admin_entreprise", "technicien", "assistant"],
-      document_status: ["brouillon", "envoye", "valide", "annule"],
+      document_status: [
+        "brouillon",
+        "envoye",
+        "valide",
+        "annule",
+        "en_revision",
+      ],
       document_type: ["facture", "devis", "avoir"],
       intervention_priority: ["normale", "haute", "urgente"],
       intervention_status: [

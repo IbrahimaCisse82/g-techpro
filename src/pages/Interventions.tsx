@@ -218,6 +218,12 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   const save = async () => {
     if (!form.title || !form.client_id) { toast.error('Titre et client requis'); return; }
     if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
+    // Vérification du quota mensuel selon le plan d'abonnement
+    const { data: quotaOk } = await supabase.rpc('check_intervention_quota', { _company_id: user.company_id });
+    if (quotaOk === false) {
+      toast.error('Quota mensuel d\'interventions atteint. Passez à un plan supérieur.');
+      return;
+    }
     const { error } = await supabase.from('interventions').insert({
       title: form.title, type: form.type, priority: form.priority as Tables<'interventions'>['priority'],
       client_id: form.client_id, assigned_to: form.assigned_to || null,

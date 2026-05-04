@@ -146,6 +146,19 @@ const FinancePage: React.FC<{ user: AppUser }> = ({ user }) => {
     toast.success('Export téléchargé');
   };
 
+  const exportFEC = async () => {
+    const from = `${year}-01-01`;
+    const to = `${year}-12-31`;
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) { toast.error('Session expirée'); return; }
+    const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/export-fec?from=${from}&to=${to}`;
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${session.access_token}` } });
+    if (!r.ok) { toast.error('Échec export FEC'); return; }
+    const blob = await r.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `FEC_${year}.txt`; a.click();
+    toast.success('Export FEC téléchargé');
+  };
+
   const years = [...new Set(docs.map(d => new Date(d.issue_date).getFullYear()))].sort((a, b) => b - a);
   if (years.length === 0) years.push(new Date().getFullYear());
 
@@ -170,6 +183,7 @@ const FinancePage: React.FC<{ user: AppUser }> = ({ user }) => {
             ))}
           </div>
           <button className="btn btn-ghost btn-sm" onClick={exportCSV}><Ico n="download" size={13} /> Export</button>
+          <button className="btn btn-ghost btn-sm" onClick={exportFEC} title="Format comptable FEC (Sage / EBP / Cegid)"><Ico n="download" size={13} /> FEC</button>
         </div>
       </div>
 
