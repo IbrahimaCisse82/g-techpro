@@ -10,6 +10,9 @@ const ValidateDevisPage: React.FC = () => {
   const [client, setClient] = useState<any>(null);
   const [status, setStatus] = useState<'pending' | 'accepted' | 'refused' | 'already' | 'error'>('pending');
   const [submitting, setSubmitting] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSent, setReviewSent] = useState(false);
 
   const token = new URLSearchParams(window.location.search).get('token');
 
@@ -43,6 +46,24 @@ const ValidateDevisPage: React.FC = () => {
     }).eq('validation_token', token);
     if (error) { setStatus('error'); setSubmitting(false); return; }
     setStatus(accept ? 'accepted' : 'refused');
+    setSubmitting(false);
+  };
+
+  const handleRequestRevision = async () => {
+    if (!doc || !token || !reviewComment.trim()) return;
+    setSubmitting(true);
+    await supabase.from('quote_revisions').insert({
+      document_id: doc.id,
+      company_id: doc.company_id,
+      version: doc.version || 1,
+      comment: reviewComment.trim(),
+      requested_by_email: client?.email || null,
+    });
+    await supabase.from('documents').update({
+      status: 'en_revision' as any,
+      revision_comment: reviewComment.trim(),
+    }).eq('validation_token', token);
+    setReviewSent(true);
     setSubmitting(false);
   };
 
@@ -88,6 +109,16 @@ const ValidateDevisPage: React.FC = () => {
         <div style={{ fontSize: 48, marginBottom: 16 }}>ℹ️</div>
         <h2 style={{ fontSize: 20, fontWeight: 700, color: '#1f2937', marginBottom: 8 }}>Devis déjà traité</h2>
         <p style={{ color: '#6b7280' }}>Ce devis a déjà été {doc?.payment_status === 'accepte' ? 'accepté' : 'refusé'}.</p>
+      </div>
+    </div>
+  );
+
+  if (reviewSent) return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff7ed' }}>
+      <div style={{ textAlign: 'center', padding: 40 }}>
+        <div style={{ fontSize: 48, marginBottom: 16 }}>✏️</div>
+        <h2 style={{ fontSize: 20, fontWeight: 700, color: '#9a3412', marginBottom: 8 }}>Demande envoyée</h2>
+        <p style={{ color: '#c2410c' }}>Votre demande de révision a été transmise. Une nouvelle version vous sera envoyée prochainement.</p>
       </div>
     </div>
   );
@@ -171,6 +202,13 @@ const ValidateDevisPage: React.FC = () => {
           </button>
           <button
             disabled={submitting}
+            onClick={() => setReviewOpen(true)}
+            style={{ padding: '12px 28px', fontSize: 14, fontWeight: 700, borderRadius: 10, border: '2px solid #f59e0b', background: '#fff', color: '#b45309', cursor: 'pointer' }}
+          >
+            ✏️ Demander une modification
+          </button>
+          <button
+            disabled={submitting}
             onClick={() => handleValidation(true)}
             style={{ padding: '12px 32px', fontSize: 14, fontWeight: 700, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #059669, #10b981)', color: '#fff', cursor: 'pointer', boxShadow: '0 4px 14px rgba(5,150,105,.25)', transition: 'all .2s' }}
             onMouseEnter={e => { (e.target as any).style.transform = 'translateY(-1px)'; }}
@@ -179,6 +217,24 @@ const ValidateDevisPage: React.FC = () => {
             ✅ Accepter le devis
           </button>
         </div>
+        {reviewOpen && (
+          <div style={{ padding: '0 32px 24px' }}>
+            <div style={{ background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 10, padding: 16 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#92400e', marginBottom: 8 }}>Vos remarques (version {doc?.version || 1})</div>
+              <textarea
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                rows={4}
+                placeholder="Ex: Pourriez-vous ajuster la quantité de la ligne 2..."
+                style={{ width: '100%', padding: 10, border: '1px solid #fcd34d', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', resize: 'vertical' }}
+              />
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 10 }}>
+                <button onClick={() => setReviewOpen(false)} style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #d1d5db', background: '#fff', cursor: 'pointer', fontSize: 13 }}>Annuler</button>
+                <button onClick={handleRequestRevision} disabled={submitting || !reviewComment.trim()} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#f59e0b', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>Envoyer la demande</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
