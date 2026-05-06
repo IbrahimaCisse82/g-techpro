@@ -1007,7 +1007,13 @@ export type Database = {
         | "en_cours"
         | "terminee"
         | "annulee"
-      payment_status: "en_attente" | "paye" | "accepte" | "refuse" | "retard"
+      payment_status:
+        | "en_attente"
+        | "paye"
+        | "accepte"
+        | "refuse"
+        | "retard"
+        | "partiel"
       service_type: "diagnostic" | "depannage"
       treasury_account_type: "caisse" | "banque" | "mobile_money" | "cheque"
       treasury_movement_type: "encaissement" | "decaissement" | "virement"
@@ -1155,7 +1161,14 @@ export const Constants = {
         "terminee",
         "annulee",
       ],
-      payment_status: ["en_attente", "paye", "accepte", "refuse", "retard"],
+      payment_status: [
+        "en_attente",
+        "paye",
+        "accepte",
+        "refuse",
+        "retard",
+        "partiel",
+      ],
       service_type: ["diagnostic", "depannage"],
       treasury_account_type: ["caisse", "banque", "mobile_money", "cheque"],
       treasury_movement_type: ["encaissement", "decaissement", "virement"],
