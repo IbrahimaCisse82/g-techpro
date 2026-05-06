@@ -819,6 +819,134 @@ export type Database = {
         }
         Relationships: []
       }
+      treasury_accounts: {
+        Row: {
+          account_number: string
+          bank_name: string
+          company_id: string
+          created_at: string
+          currency: string
+          current_balance: number
+          id: string
+          initial_balance: number
+          is_active: boolean
+          name: string
+          notes: string
+          type: Database["public"]["Enums"]["treasury_account_type"]
+          updated_at: string
+        }
+        Insert: {
+          account_number?: string
+          bank_name?: string
+          company_id: string
+          created_at?: string
+          currency?: string
+          current_balance?: number
+          id?: string
+          initial_balance?: number
+          is_active?: boolean
+          name: string
+          notes?: string
+          type?: Database["public"]["Enums"]["treasury_account_type"]
+          updated_at?: string
+        }
+        Update: {
+          account_number?: string
+          bank_name?: string
+          company_id?: string
+          created_at?: string
+          currency?: string
+          current_balance?: number
+          id?: string
+          initial_balance?: number
+          is_active?: boolean
+          name?: string
+          notes?: string
+          type?: Database["public"]["Enums"]["treasury_account_type"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      treasury_movements: {
+        Row: {
+          account_id: string
+          amount: number
+          client_id: string | null
+          company_id: string
+          created_at: string
+          created_by: string | null
+          description: string
+          destination_account_id: string | null
+          document_id: string | null
+          id: string
+          movement_date: string
+          movement_type: Database["public"]["Enums"]["treasury_movement_type"]
+          payment_method: string
+          reference: string
+        }
+        Insert: {
+          account_id: string
+          amount: number
+          client_id?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          destination_account_id?: string | null
+          document_id?: string | null
+          id?: string
+          movement_date?: string
+          movement_type: Database["public"]["Enums"]["treasury_movement_type"]
+          payment_method?: string
+          reference?: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          client_id?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          destination_account_id?: string | null
+          document_id?: string | null
+          id?: string
+          movement_date?: string
+          movement_type?: Database["public"]["Enums"]["treasury_movement_type"]
+          payment_method?: string
+          reference?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treasury_movements_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "treasury_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treasury_movements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treasury_movements_destination_account_id_fkey"
+            columns: ["destination_account_id"]
+            isOneToOne: false
+            referencedRelation: "treasury_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treasury_movements_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -879,8 +1007,16 @@ export type Database = {
         | "en_cours"
         | "terminee"
         | "annulee"
-      payment_status: "en_attente" | "paye" | "accepte" | "refuse" | "retard"
+      payment_status:
+        | "en_attente"
+        | "paye"
+        | "accepte"
+        | "refuse"
+        | "retard"
+        | "partiel"
       service_type: "diagnostic" | "depannage"
+      treasury_account_type: "caisse" | "banque" | "mobile_money" | "cheque"
+      treasury_movement_type: "encaissement" | "decaissement" | "virement"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1025,8 +1161,17 @@ export const Constants = {
         "terminee",
         "annulee",
       ],
-      payment_status: ["en_attente", "paye", "accepte", "refuse", "retard"],
+      payment_status: [
+        "en_attente",
+        "paye",
+        "accepte",
+        "refuse",
+        "retard",
+        "partiel",
+      ],
       service_type: ["diagnostic", "depannage"],
+      treasury_account_type: ["caisse", "banque", "mobile_money", "cheque"],
+      treasury_movement_type: ["encaissement", "decaissement", "virement"],
     },
   },
 } as const
