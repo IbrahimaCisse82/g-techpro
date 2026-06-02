@@ -45,7 +45,15 @@ export type Database = {
           table_name?: string
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "activity_logs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       clients: {
         Row: {
@@ -158,7 +166,15 @@ export type Database = {
           updated_at?: string
           user_count?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "companies_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       contracts: {
         Row: {
@@ -212,7 +228,22 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "contracts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       conversations: {
         Row: {
@@ -248,6 +279,7 @@ export type Database = {
           client_id: string
           company_id: string
           created_at: string
+          deleted_at: string | null
           discount_amount: number
           id: string
           intervention_id: string | null
@@ -265,12 +297,14 @@ export type Database = {
           updated_at: string
           validated_at: string | null
           validation_token: string | null
+          validation_token_expires_at: string | null
           version: number
         }
         Insert: {
           client_id: string
           company_id: string
           created_at?: string
+          deleted_at?: string | null
           discount_amount?: number
           id?: string
           intervention_id?: string | null
@@ -288,12 +322,14 @@ export type Database = {
           updated_at?: string
           validated_at?: string | null
           validation_token?: string | null
+          validation_token_expires_at?: string | null
           version?: number
         }
         Update: {
           client_id?: string
           company_id?: string
           created_at?: string
+          deleted_at?: string | null
           discount_amount?: number
           id?: string
           intervention_id?: string | null
@@ -311,6 +347,7 @@ export type Database = {
           updated_at?: string
           validated_at?: string | null
           validation_token?: string | null
+          validation_token_expires_at?: string | null
           version?: number
         }
         Relationships: [
@@ -399,6 +436,35 @@ export type Database = {
           },
           {
             foreignKeyName: "interventions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_sequences: {
+        Row: {
+          company_id: string
+          doc_type: Database["public"]["Enums"]["document_type"]
+          last_number: number
+          year: number
+        }
+        Insert: {
+          company_id: string
+          doc_type: Database["public"]["Enums"]["document_type"]
+          last_number?: number
+          year: number
+        }
+        Update: {
+          company_id?: string
+          doc_type?: Database["public"]["Enums"]["document_type"]
+          last_number?: number
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_sequences_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -598,7 +664,15 @@ export type Database = {
           user_agent?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "push_subs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       quote_revisions: {
         Row: {
@@ -631,7 +705,22 @@ export type Database = {
           snapshot?: Json | null
           version?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "quote_revisions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_revisions_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stock_items: {
         Row: {
@@ -682,7 +771,15 @@ export type Database = {
           unit_price?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "stock_items_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stock_movements: {
         Row: {
@@ -718,7 +815,29 @@ export type Database = {
           stock_item_id?: string
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_stock_item_id_fkey"
+            columns: ["stock_item_id"]
+            isOneToOne: false
+            referencedRelation: "stock_items"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       subscription_plans: {
         Row: {
@@ -784,7 +903,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "tech_loc_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       technician_unavailabilities: {
         Row: {
@@ -817,7 +944,15 @@ export type Database = {
           type?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "tech_unav_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       treasury_accounts: {
         Row: {
@@ -865,7 +1000,15 @@ export type Database = {
           type?: Database["public"]["Enums"]["treasury_account_type"]
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "treasury_accounts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       treasury_movements: {
         Row: {
@@ -932,6 +1075,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "treasury_movements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "treasury_movements_destination_account_id_fkey"
             columns: ["destination_account_id"]
             isOneToOne: false
@@ -989,6 +1139,13 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      next_document_number: {
+        Args: {
+          _company_id: string
+          _type: Database["public"]["Enums"]["document_type"]
+        }
+        Returns: string
       }
     }
     Enums: {
