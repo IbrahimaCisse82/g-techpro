@@ -27,7 +27,8 @@ const MfaGate: React.FC<Props> = ({ onReady, onSignOut }) => {
       const { data: factors, error } = await supabase.auth.mfa.listFactors();
       if (error) { toast.error(error.message); setMode('enroll'); return; }
 
-      const verified = factors?.totp?.find(f => f.status === 'verified');
+      const totp = factors?.totp || [];
+      const verified = totp.find(f => f.status === 'verified');
       if (verified) {
         // Need challenge
         const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId: verified.id });
@@ -37,7 +38,7 @@ const MfaGate: React.FC<Props> = ({ onReady, onSignOut }) => {
         setMode('challenge');
       } else {
         // Need enroll — clean any unverified factor first
-        const pending = factors?.totp?.find(f => f.status === 'unverified');
+        const pending = totp.find(f => f.status !== 'verified');
         if (pending) await supabase.auth.mfa.unenroll({ factorId: pending.id });
         const { data: en, error: enErr } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'G-TechPro ' + Date.now() });
         if (enErr || !en) { toast.error(enErr?.message || 'Erreur enrôlement'); return; }
