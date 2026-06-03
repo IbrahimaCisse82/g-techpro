@@ -23,6 +23,7 @@ import ContractsPage from '@/pages/Contracts';
 import LiveMapPage from '@/pages/LiveMap';
 import UnavailabilitiesPage from '@/pages/Unavailabilities';
 import TreasuryPage from '@/pages/Treasury';
+import MfaGate from '@/pages/MfaGate';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 
 type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury';
@@ -31,6 +32,8 @@ interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
 const AppContent: React.FC = () => {
   const { user, loading, signOut } = useAuth();
+  const [mfaPassed, setMfaPassed] = useState(false);
+  const [mfaChecked, setMfaChecked] = useState(false);
   const [page, setPage] = useState<PageId>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -52,6 +55,19 @@ const AppContent: React.FC = () => {
       }
     }
   }, [user, pushSupported, pushPerm, subscribePush]);
+
+  // Re-check MFA whenever the user identity changes
+  useEffect(() => {
+    if (!user) { setMfaPassed(false); setMfaChecked(false); return; }
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (cancelled) return;
+      setMfaPassed(data?.currentLevel === 'aal2');
+      setMfaChecked(true);
+    })();
+    return () => { cancelled = true; };
+  }, [user]);
 
   useEffect(() => {
     const on = () => setIsOffline(false);
@@ -138,6 +154,10 @@ const AppContent: React.FC = () => {
   }
 
   if (!user) return <><LoginPage /><Toasts /></>;
+
+  // MFA gate (mandatory for all roles)
+  if (!mfaChecked) return <div className="flex items-center justify-center h-dvh"><Loader /></div>;
+  if (!mfaPassed) return <><MfaGate onReady={() => setMfaPassed(true)} onSignOut={signOut} /><Toasts /></>;
 
   const isSuper = user.role === 'super_admin';
   const isTech = user.role === 'technicien';
