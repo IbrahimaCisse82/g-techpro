@@ -44,7 +44,10 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const canCreate = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
 
   const load = async () => {
-    const { data } = await supabase.from('documents').select('*, clients(raison_sociale), interventions(id, title, status, service_type)').order('created_at', { ascending: false });
+    const { data } = await supabase.from('documents')
+      .select('*, clients(raison_sociale), interventions(id, title, status, service_type)')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false });
     setItems((data || []) as DocumentRow[]);
     const { data: cl } = await supabase.from('clients').select('id, raison_sociale, email');
     setClients(cl || []);
@@ -61,12 +64,15 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const removeLine = (i: number) => setForm(p => ({ ...p, line_items: p.line_items.filter((_, idx) => idx !== i) }));
   const updateLine = (i: number, k: keyof LineItemForm, v: string | number) => setForm(p => ({ ...p, line_items: p.line_items.map((l, idx) => idx === i ? { ...l, [k]: v } : l) }));
 
-  const nextNum = () => (form.type === 'devis' ? 'DEV' : 'FAC') + '-' + new Date().getFullYear() + '-' + String(items.length + 1).padStart(3, '0');
-
   const save = async () => {
     if (!form.client_id || form.line_items.every(l => !l.description)) { toast.error('Client et au moins une ligne requise'); return; }
     if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
-    const docNum = nextNum();
+    const { data: numData, error: numErr } = await supabase.rpc('next_document_number', {
+      _company_id: user.company_id,
+      _type: form.type as Tables<'documents'>['type'],
+    });
+    if (numErr || !numData) { toast.error('Erreur numérotation: ' + (numErr?.message || '')); return; }
+    const docNum = numData as string;
     const { data: doc, error } = await supabase.from('documents').insert({
       company_id: user.company_id, number: docNum, type: form.type as Tables<'documents'>['type'],
       client_id: form.client_id, subtotal, tax_rate: form.tax_rate,
@@ -106,10 +112,12 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   };
 
   const deleteDoc = async (doc: DocumentRow) => {
-    if (!confirm(`Supprimer le document ${doc.number} ?`)) return;
-    await supabase.from('line_items').delete().eq('document_id', doc.id);
-    await supabase.from('documents').delete().eq('id', doc.id);
-    toast.success('Document supprimé');
+    if (!confirm(`Archiver le document ${doc.number} ? (suppression logique — conservé pour audit légal)`)) return;
+    const { error } = await supabase.from('documents')
+      .update({ deleted_at: new Date().toISOString() } as any)
+      .eq('id', doc.id);
+    if (error) { toast.error('Erreur: ' + error.message); return; }
+    toast.success('Document archivé');
     setDetailDoc(null);
     load();
   };
@@ -117,7 +125,12 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const convertToInvoice = async (doc: DocumentRow) => {
     if (!confirm(`Convertir le devis ${doc.number} en facture ?`)) return;
     if (!user.company_id) return;
-    const facNum = 'FAC-' + new Date().getFullYear() + '-' + String(items.filter(d => d.type === 'facture').length + 1).padStart(3, '0');
+    const { data: numData, error: numErr } = await supabase.rpc('next_document_number', {
+      _company_id: user.company_id,
+      _type: 'facture' as Tables<'documents'>['type'],
+    });
+    if (numErr || !numData) { toast.error('Erreur numérotation: ' + (numErr?.message || '')); return; }
+    const facNum = numData as string;
     const { data: newDoc, error } = await supabase.from('documents').insert({
       company_id: user.company_id, number: facNum, type: 'facture' as any,
       client_id: doc.client_id, subtotal: doc.subtotal, tax_rate: doc.tax_rate,
@@ -141,11 +154,15 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
 
   const generateValidationLink = async (doc: DocumentRow) => {
     const token = crypto.randomUUID();
-    const { error } = await supabase.from('documents').update({ validation_token: token } as any).eq('id', doc.id);
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(); // 30 jours
+    const { error } = await supabase.from('documents').update({
+      validation_token: token,
+      validation_token_expires_at: expiresAt,
+    } as any).eq('id', doc.id);
     if (error) { toast.error('Erreur: ' + error.message); return; }
     const link = `${window.location.origin}?token=${token}`;
     await navigator.clipboard.writeText(link);
-    toast.success('Lien de validation copié dans le presse-papier !');
+    toast.success('Lien copié ! Expire dans 30 jours.');
     load();
   };
 
