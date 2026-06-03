@@ -25,6 +25,10 @@ const ValidateDevisPage: React.FC = () => {
         .eq('type', 'devis')
         .single();
       if (error || !data) { setStatus('error'); setLoading(false); return; }
+      const exp = (data as any).validation_token_expires_at;
+      if (exp && new Date(exp) < new Date()) {
+        setStatus('error'); setLoading(false); return;
+      }
       if (data.payment_status === 'accepte') { setStatus('already'); setDoc(data); setLoading(false); return; }
       if (data.payment_status === 'refuse') { setStatus('already'); setDoc(data); setLoading(false); return; }
       setDoc(data);
