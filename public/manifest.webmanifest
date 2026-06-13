@@ -1,0 +1,19 @@
+{
+  "name": "G-TechPro",
+  "short_name": "G-TechPro",
+  "description": "Gestion technique, planning et facturation pour techniciens",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1020",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Mon planning", "url": "/?p=tech", "description": "Tournée du jour" },
+    { "name": "Interventions", "url": "/?p=interventions", "description": "Liste des interventions" }
+  ]
+}
