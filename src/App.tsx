@@ -23,10 +23,11 @@ import ContractsPage from '@/pages/Contracts';
 import LiveMapPage from '@/pages/LiveMap';
 import UnavailabilitiesPage from '@/pages/Unavailabilities';
 import TreasuryPage from '@/pages/Treasury';
+import ExpensesPage from '@/pages/Expenses';
 import MfaGate from '@/pages/MfaGate';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
@@ -178,6 +179,7 @@ const AppContent: React.FC = () => {
     ...(!isTech ? [{ id: 'stock' as PageId, icon: 'box', label: 'Stock', sec: 'Gestion' }] : []),
     ...(!isTech && !isAssistant ? [{ id: 'finance' as PageId, icon: 'finance', label: 'Finances', sec: 'Gestion' }] : []),
     ...(!isTech && !isAssistant ? [{ id: 'treasury' as PageId, icon: 'finance', label: 'Trésorerie', sec: 'Gestion' }] : []),
+    ...(!isTech && !isAssistant ? [{ id: 'expenses' as PageId, icon: 'finance', label: 'Dépenses', sec: 'Gestion' }] : []),
     { id: 'messages', icon: 'messages', label: 'Messagerie', sec: 'Communication' },
     ...(isSuper || isAdmin ? [{ id: 'users' as PageId, icon: 'users', label: 'Utilisateurs', sec: 'Admin' }] : []),
     ...(isSuper || isAdmin ? [{ id: 'activity' as PageId, icon: 'activity', label: 'Historique', sec: 'Admin' }] : []),
@@ -190,8 +192,8 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'messages', 'users', 'activity'],
-    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'messages', 'users', 'activity'],
+    super_admin: ['dashboard', 'companies', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'messages', 'users', 'activity'],
+    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'messages', 'users', 'activity'],
     assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'messages'],
     technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'livemap', 'unavail', 'messages'],
   };
@@ -216,6 +218,7 @@ const AppContent: React.FC = () => {
       case 'livemap': return <LiveMapPage user={user} />;
       case 'unavail': return <UnavailabilitiesPage user={user} />;
       case 'treasury': return <TreasuryPage user={user} />;
+      case 'expenses': return <ExpensesPage user={user} />;
       default: return <Dashboard user={user} />;
     }
   };
