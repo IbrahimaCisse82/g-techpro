@@ -60,10 +60,10 @@ const TechMobile: React.FC<{ user: AppUser; onOpenDesktop?: () => void }> = ({ u
 
   const setStatus = async (iv: Intervention, status: string) => {
     setActionLoading(true);
-    const patch: Record<string, unknown> = { status };
+    const patch: { status: string; started_at?: string; completed_at?: string } = { status };
     if (status === 'en_cours' && !iv.started_at) patch.started_at = new Date().toISOString();
     if (status === 'terminee' && !iv.completed_at) patch.completed_at = new Date().toISOString();
-    const { error } = await supabase.from('interventions').update(patch).eq('id', iv.id);
+    const { error } = await (supabase.from('interventions') as unknown as { update: (p: typeof patch) => { eq: (c: string, v: string) => Promise<{ error: { message: string } | null }> } }).update(patch).eq('id', iv.id);
     setActionLoading(false);
     if (error) { toast.error(error.message); return; }
     toast.success(status === 'en_cours' ? '▶️ Démarrée' : status === 'terminee' ? '✅ Terminée' : 'Mise à jour');
