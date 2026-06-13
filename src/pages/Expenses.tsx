@@ -156,11 +156,11 @@ const ExpensesPage: React.FC<Props> = ({ user }) => {
       created_by: user.user_id,
     };
     if (editing) {
-      const { error } = await supabase.from('expenses' as never).update(payload).eq('id', editing.id);
+      const { error } = await (supabase.from('expenses' as never) as any).update(payload).eq('id', editing.id);
       if (error) { toast.error(error.message); return; }
       toast.success('Dépense mise à jour');
     } else {
-      const { error } = await supabase.from('expenses' as never).insert(payload);
+      const { error } = await (supabase.from('expenses' as never) as any).insert(payload);
       if (error) { toast.error(error.message); return; }
       toast.success('Dépense créée ✅');
     }
@@ -169,7 +169,7 @@ const ExpensesPage: React.FC<Props> = ({ user }) => {
 
   const remove = async (e: Expense) => {
     if (!confirm(`Supprimer la dépense "${e.title}" ?`)) return;
-    const { error } = await supabase.from('expenses' as never).delete().eq('id', e.id);
+    const { error } = await (supabase.from('expenses' as never) as any).delete().eq('id', e.id);
     if (error) { toast.error(error.message); return; }
     toast.success('Supprimée'); reload();
   };
@@ -182,13 +182,13 @@ const ExpensesPage: React.FC<Props> = ({ user }) => {
 
   const saveCat = async () => {
     if (!catForm.name || !user.company_id) return;
-    const { error } = await supabase.from('expense_categories' as never).insert({ ...catForm, company_id: user.company_id });
+    const { error } = await (supabase.from('expense_categories' as never) as any).insert({ ...catForm, company_id: user.company_id });
     if (error) { toast.error(error.message); return; }
     toast.success('Catégorie créée'); setCatModal(false); setCatForm({ name: '', color: '#6366f1', icon: 'tag' }); reload();
   };
   const saveSup = async () => {
     if (!supForm.name || !user.company_id) return;
-    const { error } = await supabase.from('suppliers' as never).insert({ ...supForm, company_id: user.company_id });
+    const { error } = await (supabase.from('suppliers' as never) as any).insert({ ...supForm, company_id: user.company_id });
     if (error) { toast.error(error.message); return; }
     toast.success('Fournisseur créé'); setSupModal(false); setSupForm({ name: '', contact_name: '', email: '', phone: '', siret: '', iban: '', notes: '' }); reload();
   };
