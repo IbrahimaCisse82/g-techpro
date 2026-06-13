@@ -25,8 +25,10 @@ import UnavailabilitiesPage from '@/pages/Unavailabilities';
 import TreasuryPage from '@/pages/Treasury';
 import ExpensesPage from '@/pages/Expenses';
 import FinancialDashboard from '@/pages/FinancialDashboard';
+import TechMobile from '@/pages/TechMobile';
 import MfaGate from '@/pages/MfaGate';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash';
 
@@ -34,6 +36,8 @@ interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
 const AppContent: React.FC = () => {
   const { user, loading, signOut } = useAuth();
+  const isMobile = useIsMobile();
+  const [forceDesktop, setForceDesktop] = useState(false);
   const [mfaPassed, setMfaPassed] = useState(false);
   const [mfaChecked, setMfaChecked] = useState(false);
   const [page, setPage] = useState<PageId>('dashboard');
@@ -160,6 +164,11 @@ const AppContent: React.FC = () => {
   // MFA gate (mandatory for all roles)
   if (!mfaChecked) return <div className="flex items-center justify-center h-dvh"><Loader /></div>;
   if (!mfaPassed) return <><MfaGate onReady={() => setMfaPassed(true)} onSignOut={signOut} /><Toasts /></>;
+
+  // Mobile technician view (PWA-friendly) — bypasses the desktop shell
+  if (user.role === 'technicien' && isMobile && !forceDesktop) {
+    return <><TechMobile user={user} onOpenDesktop={() => setForceDesktop(true)} /><Toasts /></>;
+  }
 
   const isSuper = user.role === 'super_admin';
   const isTech = user.role === 'technicien';
