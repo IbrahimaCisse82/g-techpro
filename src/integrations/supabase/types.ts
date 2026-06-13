@@ -374,6 +374,177 @@ export type Database = {
           },
         ]
       }
+      expense_categories: {
+        Row: {
+          color: string | null
+          company_id: string
+          created_at: string
+          icon: string | null
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          color?: string | null
+          company_id: string
+          created_at?: string
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string | null
+          company_id?: string
+          created_at?: string
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_categories_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          amount_ht: number
+          amount_ttc: number
+          category_id: string | null
+          company_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_date: string | null
+          expense_date: string
+          id: string
+          intervention_id: string | null
+          number: string | null
+          ocr_raw: Json | null
+          paid_date: string | null
+          parent_expense_id: string | null
+          payment_method: string | null
+          receipt_url: string | null
+          recurrence: Database["public"]["Enums"]["expense_recurrence"]
+          recurrence_next_date: string | null
+          status: Database["public"]["Enums"]["expense_status"]
+          supplier_id: string | null
+          tax_amount: number
+          tax_rate: number
+          title: string
+          treasury_account_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount_ht?: number
+          amount_ttc?: number
+          category_id?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          expense_date?: string
+          id?: string
+          intervention_id?: string | null
+          number?: string | null
+          ocr_raw?: Json | null
+          paid_date?: string | null
+          parent_expense_id?: string | null
+          payment_method?: string | null
+          receipt_url?: string | null
+          recurrence?: Database["public"]["Enums"]["expense_recurrence"]
+          recurrence_next_date?: string | null
+          status?: Database["public"]["Enums"]["expense_status"]
+          supplier_id?: string | null
+          tax_amount?: number
+          tax_rate?: number
+          title: string
+          treasury_account_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_ht?: number
+          amount_ttc?: number
+          category_id?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          expense_date?: string
+          id?: string
+          intervention_id?: string | null
+          number?: string | null
+          ocr_raw?: Json | null
+          paid_date?: string | null
+          parent_expense_id?: string | null
+          payment_method?: string | null
+          receipt_url?: string | null
+          recurrence?: Database["public"]["Enums"]["expense_recurrence"]
+          recurrence_next_date?: string | null
+          status?: Database["public"]["Enums"]["expense_status"]
+          supplier_id?: string | null
+          tax_amount?: number
+          tax_rate?: number
+          title?: string
+          treasury_account_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_parent_expense_id_fkey"
+            columns: ["parent_expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_treasury_account_id_fkey"
+            columns: ["treasury_account_id"]
+            isOneToOne: false
+            referencedRelation: "treasury_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       interventions: {
         Row: {
           assigned_to: string | null
@@ -875,6 +1046,62 @@ export type Database = {
         }
         Relationships: []
       }
+      suppliers: {
+        Row: {
+          address: string | null
+          company_id: string
+          contact_name: string | null
+          created_at: string
+          email: string | null
+          iban: string | null
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          phone: string | null
+          siret: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          company_id: string
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          iban?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          phone?: string | null
+          siret?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          company_id?: string
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          iban?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          siret?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "suppliers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       technician_locations: {
         Row: {
           accuracy: number | null
@@ -1157,6 +1384,8 @@ export type Database = {
         | "annule"
         | "en_revision"
       document_type: "facture" | "devis" | "avoir"
+      expense_recurrence: "aucune" | "mensuelle" | "trimestrielle" | "annuelle"
+      expense_status: "brouillon" | "a_payer" | "paye" | "rejete"
       intervention_priority: "normale" | "haute" | "urgente"
       intervention_status:
         | "demande"
@@ -1310,6 +1539,8 @@ export const Constants = {
         "en_revision",
       ],
       document_type: ["facture", "devis", "avoir"],
+      expense_recurrence: ["aucune", "mensuelle", "trimestrielle", "annuelle"],
+      expense_status: ["brouillon", "a_payer", "paye", "rejete"],
       intervention_priority: ["normale", "haute", "urgente"],
       intervention_status: [
         "demande",
