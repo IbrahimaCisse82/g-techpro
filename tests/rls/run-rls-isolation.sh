@@ -19,9 +19,6 @@ echo "▶ RLS isolation tests"
 OUT=$(run_sql <<'SQL'
 BEGIN;
 
--- Bypass triggers that fire on auth.users / require company_id NOT NULL.
-SET LOCAL session_replication_role = replica;
-
 -- 2 companies
 INSERT INTO public.companies (id, name) VALUES
   ('00000000-0000-0000-0000-00000000000a', 'RLS-Test Co A'),
@@ -40,8 +37,6 @@ INSERT INTO public.user_roles (user_id, role) VALUES
 INSERT INTO public.clients (id, company_id, raison_sociale) VALUES
   ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000000a', 'Client A'),
   ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-00000000000b', 'Client B');
-
-SET LOCAL session_replication_role = origin;
 
 --- Impersonate User A ---
 SET LOCAL ROLE authenticated;
