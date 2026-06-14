@@ -144,7 +144,7 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
 
   // Parse content for attachments
   const renderContent = (content: string) => {
-    const parts = content.split(/(\📎 \[.*?\]\(.*?\))/g);
+    const parts = content.split(/(📎 \[.*?\]\(.*?\))/g);
     return parts.map((part, i) => {
       const match = part.match(/📎 \[(.*?)\]\((.*?)\)/);
       if (match) {
