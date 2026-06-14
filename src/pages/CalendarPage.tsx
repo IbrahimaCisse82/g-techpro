@@ -167,7 +167,7 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button className="btn btn-ghost btn-sm" onClick={() => {
             const d = new Date(currentDate);
-            viewMode === 'month' ? d.setMonth(d.getMonth() - 1) : d.setDate(d.getDate() - 7);
+            if (viewMode === 'month') d.setMonth(d.getMonth() - 1); else d.setDate(d.getDate() - 7);
             setCurrentDate(d);
           }}>←</button>
           <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-.5px', minWidth: 200, textAlign: 'center' }}>
@@ -175,7 +175,7 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
           </div>
           <button className="btn btn-ghost btn-sm" onClick={() => {
             const d = new Date(currentDate);
-            viewMode === 'month' ? d.setMonth(d.getMonth() + 1) : d.setDate(d.getDate() + 7);
+            if (viewMode === 'month') d.setMonth(d.getMonth() + 1); else d.setDate(d.getDate() + 7);
             setCurrentDate(d);
           }}>→</button>
           <button className="btn btn-ghost btn-sm" onClick={() => setCurrentDate(new Date())}>Aujourd'hui</button>
