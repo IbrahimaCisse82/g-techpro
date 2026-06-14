@@ -16,57 +16,57 @@ run_sql() { psql -v ON_ERROR_STOP=1 -tA "$@"; }
 
 echo "▶ RLS isolation tests"
 
-OUT=$(run_sql <<'SQL'
+# We can't INSERT into auth.users without superuser, so reuse an existing
+# user as "User A" (company 1) and inject test data into companies 2 & 3
+# to verify they are invisible. ROLLBACK at the end leaves no residue.
+USER_A=$(psql -tAc "SELECT user_id FROM public.profiles WHERE company_id IS NOT NULL ORDER BY created_at LIMIT 1" | tr -d ' ')
+COMPANY_A=$(psql -tAc "SELECT company_id FROM public.profiles WHERE user_id='$USER_A'" | tr -d ' ')
+COMPANY_B=$(psql -tAc "SELECT id FROM public.companies WHERE id <> '$COMPANY_A' LIMIT 1" | tr -d ' ')
+
+echo "  using User A: $USER_A (company $COMPANY_A)"
+echo "  foreign company B: $COMPANY_B"
+
+OUT=$(psql -v ON_ERROR_STOP=1 -tA -v userA="$USER_A" -v compB="$COMPANY_B" <<SQL
 BEGIN;
 
--- 2 companies
-INSERT INTO public.companies (id, name) VALUES
-  ('00000000-0000-0000-0000-00000000000a', 'RLS-Test Co A'),
-  ('00000000-0000-0000-0000-00000000000b', 'RLS-Test Co B');
+-- Plant a row in company B (foreign).
+INSERT INTO public.clients (id, company_id, raison_sociale)
+VALUES ('00000000-0000-0000-0000-0000000000c2', '$COMPANY_B', 'Foreign Client B');
 
--- 2 profiles (no auth.users entry needed since enforce trigger is bypassed)
-INSERT INTO public.profiles (user_id, email, first_name, last_name, company_id) VALUES
-  ('00000000-0000-0000-0000-0000000000a1', 'a@rls.test', 'A', 'User', '00000000-0000-0000-0000-00000000000a'),
-  ('00000000-0000-0000-0000-0000000000b1', 'b@rls.test', 'B', 'User', '00000000-0000-0000-0000-00000000000b');
-
-INSERT INTO public.user_roles (user_id, role) VALUES
-  ('00000000-0000-0000-0000-0000000000a1', 'admin'),
-  ('00000000-0000-0000-0000-0000000000b1', 'admin');
-
--- 1 client per company
-INSERT INTO public.clients (id, company_id, raison_sociale) VALUES
-  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000000a', 'Client A'),
-  ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-00000000000b', 'Client B');
-
---- Impersonate User A ---
+--- Impersonate User A (real auth user, real company A) ---
 SET LOCAL ROLE authenticated;
-SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+SET LOCAL "request.jwt.claims" = '{"sub":"$USER_A","role":"authenticated"}';
 
-SELECT 'A_clients=' || count(*) FROM public.clients;
-SELECT 'A_seesB=' || count(*) FROM public.clients WHERE company_id = '00000000-0000-0000-0000-00000000000b';
-SELECT 'A_profiles=' || count(*) FROM public.profiles;
+SELECT 'A_sees_foreign=' || count(*) FROM public.clients WHERE company_id = '$COMPANY_B';
+SELECT 'A_sees_own=' || (CASE WHEN count(*) > 0 THEN 'yes' ELSE 'no' END) FROM public.clients WHERE company_id = '$COMPANY_A';
+SELECT 'A_other_profiles=' || count(*) FROM public.profiles WHERE company_id <> '$COMPANY_A';
+
+-- Attempt to write into company B as user A → must be blocked by RLS.
+DO \$\$
+BEGIN
+  BEGIN
+    INSERT INTO public.clients (company_id, raison_sociale)
+    VALUES ('$COMPANY_B', 'malicious');
+    RAISE NOTICE 'WRITE_TO_B=allowed';
+  EXCEPTION WHEN insufficient_privilege OR check_violation OR others THEN
+    RAISE NOTICE 'WRITE_TO_B=blocked';
+  END;
+END\$\$;
 
 RESET ROLE;
 
---- Impersonate User B ---
-SET LOCAL ROLE authenticated;
-SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
-
-SELECT 'B_clients=' || count(*) FROM public.clients;
-SELECT 'B_seesA=' || count(*) FROM public.clients WHERE company_id = '00000000-0000-0000-0000-00000000000a';
-
-RESET ROLE;
-
---- Anonymous (no JWT) should see nothing ---
+--- Anonymous role (anon JWT-less) ---
 SET LOCAL ROLE anon;
+SET LOCAL "request.jwt.claims" = '';
 SELECT 'ANON_clients=' || count(*) FROM public.clients;
 SELECT 'ANON_profiles=' || count(*) FROM public.profiles;
 SELECT 'ANON_companies=' || count(*) FROM public.companies;
+SELECT 'ANON_user_roles=' || count(*) FROM public.user_roles;
 RESET ROLE;
 
 ROLLBACK;
 SQL
-)
+2>&1)
 
 echo "$OUT"
 
