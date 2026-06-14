@@ -158,7 +158,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   };
 
   const load = useCallback(async () => {
-    let query = supabase.from('interventions')
+    const query = supabase.from('interventions')
       .select('*, clients(raison_sociale, address, city, postal_code)')
       .order('scheduled_at', { ascending: false });
     const { data } = await query;
