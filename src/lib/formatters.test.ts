@@ -9,10 +9,11 @@ describe("formatters", () => {
     });
     it("formats integers with FR thousands and FCFA suffix", () => {
       expect(fC(0)).toMatch(/0\s?FCFA/);
-      expect(fC(1500000).replace(/\s/g, " ")).toMatch(/1 500 000 FCFA/);
+      // Intl uses U+202F (narrow no-break space) as thousands separator in fr-FR.
+      expect(fC(1500000).replace(/\s/g, " ")).toBe("1 500 000 FCFA");
     });
     it("rounds decimals to 0 fraction digits", () => {
-      expect(fC(1234.7)).toMatch(/1 235 FCFA/);
+      expect(fC(1234.7).replace(/\s/g, " ")).toBe("1 235 FCFA");
     });
   });
 
