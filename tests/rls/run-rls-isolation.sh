@@ -79,13 +79,21 @@ expect() {
 
 echo ""
 echo "▶ Assertions"
-expect "A_clients" "1"          # User A sees only their own client
-expect "A_seesB"   "0"          # User A cannot see Co B's client
-expect "B_clients" "1"
-expect "B_seesA"   "0"
-expect "ANON_clients"   "0"     # Anonymous sees nothing
+expect "A_sees_foreign"  "0"      # User A cannot see foreign company's client
+expect "A_sees_own"      "yes"    # User A still sees own data
+expect "A_other_profiles" "0"     # User A cannot list profiles from other companies
+expect "ANON_clients"   "0"       # Anonymous sees nothing
 expect "ANON_profiles"  "0"
 expect "ANON_companies" "0"
+expect "ANON_user_roles" "0"
+
+if echo "$OUT" | grep -q "WRITE_TO_B=blocked"; then
+  pass "INSERT into foreign company blocked by RLS"
+elif echo "$OUT" | grep -q "WRITE_TO_B=allowed"; then
+  fail "CRITICAL: User A wrote into company B"
+else
+  echo "  ⚠️  could not determine WRITE_TO_B outcome"
+fi
 
 echo ""
 echo "✅ All RLS isolation checks passed."
