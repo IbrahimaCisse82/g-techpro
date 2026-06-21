@@ -13,6 +13,7 @@ interface Contract {
   description: string; frequency: string; next_due_date: string;
   end_date: string | null; amount_ht: number; default_assigned_to: string | null;
   intervention_type: string; status: string; auto_generate: boolean;
+  auto_renew?: boolean; renewal_notice_days?: number;
   clients?: { raison_sociale: string } | null;
 }
 
@@ -27,6 +28,7 @@ const ContractsPage: React.FC<Props> = ({ user }) => {
     title: '', client_id: '', description: '', frequency: 'mensuel',
     next_due_date: new Date().toISOString().slice(0, 10), end_date: '',
     amount_ht: 0, default_assigned_to: '', intervention_type: 'Maintenance', auto_generate: true,
+    auto_renew: false, renewal_notice_days: 30,
   });
   const canEdit = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
 
@@ -58,7 +60,7 @@ const ContractsPage: React.FC<Props> = ({ user }) => {
       toast.success('Contrat créé');
     }
     setModal(false); setEditItem(null);
-    setForm({ title: '', client_id: '', description: '', frequency: 'mensuel', next_due_date: new Date().toISOString().slice(0, 10), end_date: '', amount_ht: 0, default_assigned_to: '', intervention_type: 'Maintenance', auto_generate: true });
+    setForm({ title: '', client_id: '', description: '', frequency: 'mensuel', next_due_date: new Date().toISOString().slice(0, 10), end_date: '', amount_ht: 0, default_assigned_to: '', intervention_type: 'Maintenance', auto_generate: true, auto_renew: false, renewal_notice_days: 30 });
     load();
   };
 
@@ -116,7 +118,7 @@ const ContractsPage: React.FC<Props> = ({ user }) => {
                 <div style={{ display: 'flex', gap: 5 }}>
                   {canEdit && c.status === 'actif' && <button className="btn btn-ghost btn-sm" onClick={() => generateNow(c)} title="Générer intervention"><Ico n="refresh" size={12} /> Générer</button>}
                   {canEdit && <button className="icon-btn" title={c.status === 'actif' ? 'Suspendre' : 'Réactiver'} onClick={() => toggleStatus(c)}><Ico n={c.status === 'actif' ? 'eyeOff' : 'eye'} size={13} /></button>}
-                  {canEdit && <button className="icon-btn" title="Modifier" onClick={() => { setEditItem(c); setForm({ title: c.title, client_id: c.client_id, description: c.description, frequency: c.frequency, next_due_date: c.next_due_date, end_date: c.end_date || '', amount_ht: c.amount_ht, default_assigned_to: c.default_assigned_to || '', intervention_type: c.intervention_type, auto_generate: c.auto_generate }); setModal(true); }}><Ico n="edit" size={13} /></button>}
+                  {canEdit && <button className="icon-btn" title="Modifier" onClick={() => { setEditItem(c); setForm({ title: c.title, client_id: c.client_id, description: c.description, frequency: c.frequency, next_due_date: c.next_due_date, end_date: c.end_date || '', amount_ht: c.amount_ht, default_assigned_to: c.default_assigned_to || '', intervention_type: c.intervention_type, auto_generate: c.auto_generate, auto_renew: c.auto_renew ?? false, renewal_notice_days: c.renewal_notice_days ?? 30 }); setModal(true); }}><Ico n="edit" size={13} /></button>}
                   {canEdit && <button className="icon-btn" title="Supprimer" onClick={() => remove(c)} style={{ color: 'hsl(var(--destructive))' }}><Ico n="trash" size={13} /></button>}
                 </div>
               </td>
@@ -161,6 +163,16 @@ const ContractsPage: React.FC<Props> = ({ user }) => {
               </div>
             </div>
             <div className="form-group"><label className="form-label">Description</label><textarea className="form-input" rows={3} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, alignItems: 'center' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
+                <input type="checkbox" checked={form.auto_renew} onChange={e => setForm(p => ({ ...p, auto_renew: e.target.checked }))} />
+                Reconduction tacite (+1 an automatique)
+              </label>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label className="form-label">Préavis (jours avant échéance)</label>
+                <input className="form-input" type="number" min={0} value={form.renewal_notice_days} disabled={!form.auto_renew} onChange={e => setForm(p => ({ ...p, renewal_notice_days: +e.target.value }))} />
+              </div>
+            </div>
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setModal(false)}>Annuler</button>
               <button className="btn btn-primary" onClick={save}><Ico n="check" size={13} /> {editItem ? 'Mettre à jour' : 'Créer'}</button>
