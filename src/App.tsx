@@ -27,6 +27,7 @@ import ExpensesPage from '@/pages/Expenses';
 import FinancialDashboard from '@/pages/FinancialDashboard';
 import TechMobile from '@/pages/TechMobile';
 import MfaGate from '@/pages/MfaGate';
+import ClientPortal from '@/pages/ClientPortal';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -152,6 +153,10 @@ const AppContent: React.FC = () => {
   // Public devis validation page
   if (window.location.search.includes('token=') && window.location.pathname === '/validate-devis') {
     return <><ValidateDevisPage /><Toasts /></>;
+  }
+  // Public client portal
+  if (window.location.pathname === '/portal' || window.location.pathname.startsWith('/portal/')) {
+    return <ClientPortal />;
   }
   // Also check for hash-based routing
   const urlParams = new URLSearchParams(window.location.search);

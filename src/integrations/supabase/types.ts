@@ -55,6 +55,63 @@ export type Database = {
           },
         ]
       }
+      client_portal_access: {
+        Row: {
+          client_id: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          email: string
+          expires_at: string
+          id: string
+          last_login_at: string | null
+          revoked: boolean
+          token: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          email: string
+          expires_at: string
+          id?: string
+          last_login_at?: string | null
+          revoked?: boolean
+          token: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          expires_at?: string
+          id?: string
+          last_login_at?: string | null
+          revoked?: boolean
+          token?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_portal_access_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_portal_access_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
           address: string | null
@@ -180,6 +237,7 @@ export type Database = {
         Row: {
           amount_ht: number
           auto_generate: boolean
+          auto_renew: boolean
           client_id: string
           company_id: string
           created_at: string
@@ -189,7 +247,9 @@ export type Database = {
           frequency: string
           id: string
           intervention_type: string
+          last_generated_at: string | null
           next_due_date: string
+          renewal_notice_days: number
           status: string
           title: string
           updated_at: string
@@ -197,6 +257,7 @@ export type Database = {
         Insert: {
           amount_ht?: number
           auto_generate?: boolean
+          auto_renew?: boolean
           client_id: string
           company_id: string
           created_at?: string
@@ -206,7 +267,9 @@ export type Database = {
           frequency?: string
           id?: string
           intervention_type?: string
+          last_generated_at?: string | null
           next_due_date?: string
+          renewal_notice_days?: number
           status?: string
           title: string
           updated_at?: string
@@ -214,6 +277,7 @@ export type Database = {
         Update: {
           amount_ht?: number
           auto_generate?: boolean
+          auto_renew?: boolean
           client_id?: string
           company_id?: string
           created_at?: string
@@ -223,7 +287,9 @@ export type Database = {
           frequency?: string
           id?: string
           intervention_type?: string
+          last_generated_at?: string | null
           next_due_date?: string
+          renewal_notice_days?: number
           status?: string
           title?: string
           updated_at?: string
@@ -754,6 +820,121 @@ export type Database = {
           },
         ]
       }
+      portal_messages: {
+        Row: {
+          attachment_url: string | null
+          body: string
+          client_id: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          read_at: string | null
+          sender: string
+          subject: string | null
+        }
+        Insert: {
+          attachment_url?: string | null
+          body: string
+          client_id: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          read_at?: string | null
+          sender: string
+          subject?: string | null
+        }
+        Update: {
+          attachment_url?: string | null
+          body?: string
+          client_id?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          read_at?: string | null
+          sender?: string
+          subject?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_messages_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_messages_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_requests: {
+        Row: {
+          client_id: string
+          company_id: string
+          converted_intervention_id: string | null
+          created_at: string
+          description: string | null
+          id: string
+          priority: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          company_id: string
+          converted_intervention_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          priority?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          company_id?: string
+          converted_intervention_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          priority?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_requests_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_requests_converted_intervention_id_fkey"
+            columns: ["converted_intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           company_id: string | null
@@ -886,6 +1067,70 @@ export type Database = {
           },
           {
             foreignKeyName: "quote_revisions_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signatures: {
+        Row: {
+          company_id: string
+          contract_id: string | null
+          created_at: string
+          document_id: string | null
+          id: string
+          ip_address: string | null
+          signature_data: string
+          signed_at: string
+          signer_email: string | null
+          signer_name: string
+          user_agent: string | null
+        }
+        Insert: {
+          company_id: string
+          contract_id?: string | null
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          ip_address?: string | null
+          signature_data: string
+          signed_at?: string
+          signer_email?: string | null
+          signer_name: string
+          user_agent?: string | null
+        }
+        Update: {
+          company_id?: string
+          contract_id?: string | null
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          ip_address?: string | null
+          signature_data?: string
+          signed_at?: string
+          signer_email?: string | null
+          signer_name?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signatures_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signatures_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signatures_document_id_fkey"
             columns: ["document_id"]
             isOneToOne: false
             referencedRelation: "documents"
@@ -1374,6 +1619,7 @@ export type Database = {
         }
         Returns: string
       }
+      process_due_contracts: { Args: never; Returns: number }
     }
     Enums: {
       app_role: "super_admin" | "admin_entreprise" | "technicien" | "assistant"
