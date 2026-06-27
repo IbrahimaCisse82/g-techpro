@@ -307,6 +307,53 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
         </div>
       )}
 
+      {/* Portal links */}
+      {tab === 'portal' && (
+        <div className="g-card">
+          {portalLinks.length === 0 ? (
+            <div style={{ padding: 24, textAlign: 'center', color: 'hsl(var(--text3))', fontSize: 13 }}>
+              Aucun lien généré. Cliquez sur "Générer lien portail" pour en créer un.
+            </div>
+          ) : (
+            <div className="table-wrap"><table>
+              <thead><tr>{['Créé le', 'Expire le', 'Statut', 'Token', 'Actions'].map(c => <th key={c}>{c}</th>)}</tr></thead>
+              <tbody>{portalLinks.map(l => {
+                const expired = l.expires_at ? new Date(l.expires_at) < new Date() : false;
+                const active = !l.revoked && !expired;
+                return (
+                  <tr key={l.id}>
+                    <td style={{ fontSize: 12 }}>{fDT(l.created_at)}</td>
+                    <td style={{ fontSize: 12 }}>{l.expires_at ? fD(l.expires_at) : '—'}</td>
+                    <td>
+                      <span className={`badge ${active ? 'b-green' : l.revoked ? 'b-red' : 'b-yellow'}`}>
+                        {l.revoked ? '🚫 Révoqué' : expired ? '⏱ Expiré' : '✅ Actif'}
+                      </span>
+                    </td>
+                    <td style={{ fontFamily: 'monospace', fontSize: 11, color: 'hsl(var(--text3))' }}>
+                      {l.token.substring(0, 12)}…
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        {active && (
+                          <button className="btn btn-ghost" style={{ fontSize: 11, padding: '4px 8px' }} onClick={() => copyLink(l.token)}>
+                            📋 Copier
+                          </button>
+                        )}
+                        {!l.revoked && (
+                          <button className="btn btn-ghost" style={{ fontSize: 11, padding: '4px 8px', color: 'hsl(var(--destructive))' }} onClick={() => revokeLink(l.id)}>
+                            🚫 Révoquer
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}</tbody>
+            </table></div>
+          )}
+        </div>
+      )}
+
       {/* Infos */}
       {tab === 'infos' && (
         <div className="g-card" style={{ padding: 20 }}>
