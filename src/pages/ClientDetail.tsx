@@ -5,6 +5,7 @@ import type { Tables } from '@/integrations/supabase/types';
 import { fC, fD, fDT } from '@/lib/formatters';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
+import { toast } from '@/lib/toast';
 
 type ClientRow = Tables<'clients'>;
 type InterventionRow = Tables<'interventions'>;
@@ -16,6 +17,32 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
   const [interventions, setInterventions] = useState<InterventionRow[]>([]);
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [tab, setTab] = useState('overview');
+  const [portalBusy, setPortalBusy] = useState(false);
+
+  const generatePortalLink = async () => {
+    setPortalBusy(true);
+    try {
+      const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+      const expires = new Date(Date.now() + 1000 * 60 * 60 * 24 * 90).toISOString();
+      const { error } = await supabase.from('client_portal_access').insert({
+        company_id: client.company_id,
+        client_id: client.id,
+        token,
+        email: client.email,
+        expires_at: expires,
+        revoked: false,
+        created_by: user.user_id,
+      });
+      if (error) throw error;
+      const url = `${window.location.origin}/portal?token=${token}`;
+      await navigator.clipboard.writeText(url);
+      toast.success('Lien portail copié (valide 90 jours)');
+    } catch (e) {
+      toast.error('Erreur : ' + (e as Error).message);
+    } finally {
+      setPortalBusy(false);
+    }
+  };
 
   useEffect(() => {
     supabase.from('interventions').select('*').eq('client_id', client.id).order('scheduled_at', { ascending: false }).then(({ data }) => setInterventions(data || []));
@@ -70,6 +97,14 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
           <div style={{ fontSize: 11, color: 'hsl(var(--text3))', marginBottom: 4 }}>Score rentabilité</div>
           <div style={{ fontSize: 28, fontWeight: 800, color: score >= 80 ? 'hsl(var(--success))' : score >= 50 ? 'hsl(var(--warning))' : 'hsl(var(--destructive))' }}>{score}%</div>
+          <button
+            className="btn btn-primary"
+            style={{ marginTop: 8, fontSize: 12, padding: '6px 12px' }}
+            onClick={generatePortalLink}
+            disabled={portalBusy}
+          >
+            🔗 {portalBusy ? '...' : 'Générer lien portail'}
+          </button>
         </div>
       </div>
 
