@@ -10,6 +10,7 @@ import { toast } from '@/lib/toast';
 type ClientRow = Tables<'clients'>;
 type InterventionRow = Tables<'interventions'>;
 type DocumentRow = Tables<'documents'>;
+type PortalAccessRow = Tables<'client_portal_access'>;
 
 interface Props { client: ClientRow; user: AppUser; onBack: () => void; }
 
@@ -18,6 +19,16 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [tab, setTab] = useState('overview');
   const [portalBusy, setPortalBusy] = useState(false);
+  const [portalLinks, setPortalLinks] = useState<PortalAccessRow[]>([]);
+
+  const loadPortalLinks = async () => {
+    const { data } = await supabase
+      .from('client_portal_access')
+      .select('*')
+      .eq('client_id', client.id)
+      .order('created_at', { ascending: false });
+    setPortalLinks(data || []);
+  };
 
   const generatePortalLink = async () => {
     setPortalBusy(true);
@@ -37,6 +48,7 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
       const url = `${window.location.origin}/portal?token=${token}`;
       await navigator.clipboard.writeText(url);
       toast.success('Lien portail copié (valide 90 jours)');
+      loadPortalLinks();
     } catch (e) {
       toast.error('Erreur : ' + (e as Error).message);
     } finally {
@@ -47,7 +59,21 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
   useEffect(() => {
     supabase.from('interventions').select('*').eq('client_id', client.id).order('scheduled_at', { ascending: false }).then(({ data }) => setInterventions(data || []));
     supabase.from('documents').select('*').eq('client_id', client.id).order('issue_date', { ascending: false }).then(({ data }) => setDocuments(data || []));
+    loadPortalLinks();
   }, [client.id]);
+
+  const revokeLink = async (id: string) => {
+    if (!confirm('Révoquer ce lien ? Le client ne pourra plus y accéder.')) return;
+    const { error } = await supabase.from('client_portal_access').update({ revoked: true }).eq('id', id);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Lien révoqué');
+    loadPortalLinks();
+  };
+
+  const copyLink = async (token: string) => {
+    await navigator.clipboard.writeText(`${window.location.origin}/portal?token=${token}`);
+    toast.success('Lien copié');
+  };
 
   const totalCA = documents.filter(d => d.payment_status === 'paye').reduce((s, d) => s + (d.total || 0), 0);
   const totalPending = documents.filter(d => d.payment_status === 'en_attente').reduce((s, d) => s + (d.total || 0), 0);
@@ -72,6 +98,7 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
     { k: 'timeline', l: '📅 Chronologie', count: timeline.length },
     { k: 'interventions', l: '🔧 Interventions', count: interventions.length },
     { k: 'documents', l: '📄 Documents', count: documents.length },
+    { k: 'portal', l: '🔗 Portail', count: portalLinks.length },
     { k: 'infos', l: 'ℹ️ Informations' }
   ];
 
