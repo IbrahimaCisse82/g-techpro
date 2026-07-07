@@ -29,10 +29,11 @@ import TechMobile from '@/pages/TechMobile';
 import MfaGate from '@/pages/MfaGate';
 import ClientPortal from '@/pages/ClientPortal';
 import SignaturesAdmin from '@/pages/SignaturesAdmin';
+import CronLogsAdmin from '@/pages/CronLogsAdmin';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
