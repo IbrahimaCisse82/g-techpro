@@ -202,6 +202,7 @@ const AppContent: React.FC = () => {
     ...(isSuper || isAdmin ? [{ id: 'users' as PageId, icon: 'users', label: 'Utilisateurs', sec: 'Admin' }] : []),
     ...(isSuper || isAdmin ? [{ id: 'activity' as PageId, icon: 'activity', label: 'Historique', sec: 'Admin' }] : []),
     ...(isSuper || isAdmin ? [{ id: 'signatures' as PageId, icon: 'documents', label: 'Signatures', sec: 'Admin' }] : []),
+    ...(isSuper || isAdmin ? [{ id: 'cronlogs' as PageId, icon: 'activity', label: 'Jobs cron', sec: 'Admin' }] : []),
   ];
 
   const secs = [...new Set(NAV.map(n => n.sec))];
@@ -211,8 +212,8 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'findash', 'messages', 'users', 'activity', 'signatures'],
-    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'findash', 'messages', 'users', 'activity', 'signatures'],
+    super_admin: ['dashboard', 'companies', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs'],
+    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs'],
     assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'messages'],
     technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'livemap', 'unavail', 'messages'],
   };
@@ -240,6 +241,7 @@ const AppContent: React.FC = () => {
       case 'expenses': return <ExpensesPage user={user} />;
       case 'findash': return <FinancialDashboard user={user} />;
       case 'signatures': return <SignaturesAdmin user={user} />;
+      case 'cronlogs': return <CronLogsAdmin user={user} />;
       default: return <Dashboard user={user} />;
     }
   };
