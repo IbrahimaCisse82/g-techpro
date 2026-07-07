@@ -340,6 +340,45 @@ export type Database = {
           },
         ]
       }
+      cron_run_logs: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          error_message: string | null
+          finished_at: string | null
+          http_status: number | null
+          id: string
+          job_name: string
+          payload: Json | null
+          started_at: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          error_message?: string | null
+          finished_at?: string | null
+          http_status?: number | null
+          id?: string
+          job_name: string
+          payload?: Json | null
+          started_at?: string
+          status: string
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          error_message?: string | null
+          finished_at?: string | null
+          http_status?: number | null
+          id?: string
+          job_name?: string
+          payload?: Json | null
+          started_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       documents: {
         Row: {
           client_id: string
