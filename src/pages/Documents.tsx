@@ -274,7 +274,14 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
           <tbody>{filtered.map(d => (
             <tr key={d.id}>
               <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--primary))', whiteSpace: 'nowrap' }}>{d.number}</td>
-              <td><StatusBadge status={d.type} /></td>
+              <td>
+                <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                  <StatusBadge status={d.type} />
+                  {(['envoye','accepte','paye','refuse'] as const).includes(d.status as any) && (
+                    <span title="Document envoyé au client" style={{ fontSize: 11 }}>📧</span>
+                  )}
+                </div>
+              </td>
               <td>{d.clients?.raison_sociale || '—'}</td>
               <td style={{ fontSize: 12, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {d.interventions ? (

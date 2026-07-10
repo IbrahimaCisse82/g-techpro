@@ -116,6 +116,12 @@ const RemindersAdmin: React.FC<Props> = ({ user }) => {
 
   return (
     <div className="fade-up">
+      <div style={{ background: 'rgba(245,158,11,.08)', border: '1px solid hsl(var(--warning) / .35)', borderRadius: 12, padding: '10px 14px', marginBottom: 14, fontSize: 12, color: 'hsl(var(--text2))', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+        <div style={{ fontSize: 16, lineHeight: 1 }}>⚠️</div>
+        <div>
+          <strong style={{ color: 'hsl(var(--warning))' }}>Worker d'envoi non configuré.</strong> Les règles sont enregistrées mais aucune relance ne sera envoyée tant que la fonction <code>send-overdue-reminders</code> et sa tâche cron quotidienne ne sont pas activées (nécessite la clé <code>RESEND_API_KEY</code>).
+        </div>
+      </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 700 }}>📮 Relances impayés</h1>
