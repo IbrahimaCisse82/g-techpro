@@ -70,6 +70,26 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
     loadPortalLinks();
   };
 
+  const renewLink = async (l: PortalAccessRow) => {
+    if (!confirm('Renouveler ce lien ? Un nouveau token sera généré (valide 90 jours) et l\'ancien sera révoqué.')) return;
+    const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+    const expires = new Date(Date.now() + 1000 * 60 * 60 * 24 * 90).toISOString();
+    const { error: insErr } = await supabase.from('client_portal_access').insert({
+      company_id: l.company_id,
+      client_id: l.client_id,
+      token,
+      email: l.email,
+      expires_at: expires,
+      revoked: false,
+      created_by: user.user_id,
+    });
+    if (insErr) { toast.error(insErr.message); return; }
+    await supabase.from('client_portal_access').update({ revoked: true }).eq('id', l.id);
+    await navigator.clipboard.writeText(`${window.location.origin}/portal?token=${token}`);
+    toast.success('Lien renouvelé et copié ✅');
+    loadPortalLinks();
+  };
+
   const copyLink = async (token: string) => {
     await navigator.clipboard.writeText(`${window.location.origin}/portal?token=${token}`);
     toast.success('Lien copié');
@@ -337,6 +357,11 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
                         {active && (
                           <button className="btn btn-ghost" style={{ fontSize: 11, padding: '4px 8px' }} onClick={() => copyLink(l.token)}>
                             📋 Copier
+                          </button>
+                        )}
+                        {!l.revoked && (
+                          <button className="btn btn-ghost" style={{ fontSize: 11, padding: '4px 8px', color: 'hsl(var(--warning))' }} onClick={() => renewLink(l)} title="Générer un nouveau token et révoquer celui-ci">
+                            🔄 Renouveler
                           </button>
                         )}
                         {!l.revoked && (
