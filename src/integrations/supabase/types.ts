@@ -1024,6 +1024,136 @@ export type Database = {
           },
         ]
       }
+      purchase_order_items: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          purchase_order_id: string
+          quantity: number
+          stock_item_id: string | null
+          total: number
+          unit_price: number
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          purchase_order_id: string
+          quantity?: number
+          stock_item_id?: string | null
+          total?: number
+          unit_price?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          purchase_order_id?: string
+          quantity?: number
+          stock_item_id?: string | null
+          total?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_order_items_purchase_order_id_fkey"
+            columns: ["purchase_order_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_order_items_stock_item_id_fkey"
+            columns: ["stock_item_id"]
+            isOneToOne: false
+            referencedRelation: "stock_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchase_orders: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          expected_date: string | null
+          expense_id: string | null
+          id: string
+          notes: string | null
+          number: string
+          order_date: string
+          received_date: string | null
+          status: Database["public"]["Enums"]["purchase_order_status"]
+          subtotal: number
+          supplier_id: string | null
+          tax_amount: number
+          tax_rate: number
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          expected_date?: string | null
+          expense_id?: string | null
+          id?: string
+          notes?: string | null
+          number: string
+          order_date?: string
+          received_date?: string | null
+          status?: Database["public"]["Enums"]["purchase_order_status"]
+          subtotal?: number
+          supplier_id?: string | null
+          tax_amount?: number
+          tax_rate?: number
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          expected_date?: string | null
+          expense_id?: string | null
+          id?: string
+          notes?: string | null
+          number?: string
+          order_date?: string
+          received_date?: string | null
+          status?: Database["public"]["Enums"]["purchase_order_status"]
+          subtotal?: number
+          supplier_id?: string | null
+          tax_amount?: number
+          tax_rate?: number
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_orders_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_orders_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_orders_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_subscriptions: {
         Row: {
           company_id: string | null
@@ -1769,7 +1899,9 @@ export type Database = {
         }
         Returns: string
       }
+      next_po_number: { Args: { _company_id: string }; Returns: string }
       process_due_contracts: { Args: never; Returns: number }
+      receive_purchase_order: { Args: { _po_id: string }; Returns: string }
     }
     Enums: {
       app_role: "super_admin" | "admin_entreprise" | "technicien" | "assistant"
@@ -1779,7 +1911,7 @@ export type Database = {
         | "valide"
         | "annule"
         | "en_revision"
-      document_type: "facture" | "devis" | "avoir"
+      document_type: "facture" | "devis" | "avoir" | "bon_commande"
       expense_recurrence: "aucune" | "mensuelle" | "trimestrielle" | "annuelle"
       expense_status: "brouillon" | "a_payer" | "paye" | "rejete"
       intervention_priority: "normale" | "haute" | "urgente"
@@ -1796,6 +1928,12 @@ export type Database = {
         | "refuse"
         | "retard"
         | "partiel"
+      purchase_order_status:
+        | "brouillon"
+        | "envoye"
+        | "recu_partiel"
+        | "recu"
+        | "annule"
       service_type: "diagnostic" | "depannage"
       treasury_account_type: "caisse" | "banque" | "mobile_money" | "cheque"
       treasury_movement_type: "encaissement" | "decaissement" | "virement"
@@ -1934,7 +2072,7 @@ export const Constants = {
         "annule",
         "en_revision",
       ],
-      document_type: ["facture", "devis", "avoir"],
+      document_type: ["facture", "devis", "avoir", "bon_commande"],
       expense_recurrence: ["aucune", "mensuelle", "trimestrielle", "annuelle"],
       expense_status: ["brouillon", "a_payer", "paye", "rejete"],
       intervention_priority: ["normale", "haute", "urgente"],
@@ -1952,6 +2090,13 @@ export const Constants = {
         "refuse",
         "retard",
         "partiel",
+      ],
+      purchase_order_status: [
+        "brouillon",
+        "envoye",
+        "recu_partiel",
+        "recu",
+        "annule",
       ],
       service_type: ["diagnostic", "depannage"],
       treasury_account_type: ["caisse", "banque", "mobile_money", "cheque"],

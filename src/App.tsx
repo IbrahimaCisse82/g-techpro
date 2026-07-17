@@ -31,10 +31,11 @@ import ClientPortal from '@/pages/ClientPortal';
 import SignaturesAdmin from '@/pages/SignaturesAdmin';
 import CronLogsAdmin from '@/pages/CronLogsAdmin';
 import RemindersAdmin from '@/pages/RemindersAdmin';
+import PurchaseOrdersPage from '@/pages/PurchaseOrders';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
@@ -198,6 +199,7 @@ const AppContent: React.FC = () => {
     ...(!isTech && !isAssistant ? [{ id: 'finance' as PageId, icon: 'finance', label: 'Finances', sec: 'Gestion' }] : []),
     ...(!isTech && !isAssistant ? [{ id: 'treasury' as PageId, icon: 'finance', label: 'Trésorerie', sec: 'Gestion' }] : []),
     ...(!isTech && !isAssistant ? [{ id: 'expenses' as PageId, icon: 'finance', label: 'Dépenses', sec: 'Gestion' }] : []),
+    ...(!isTech && !isAssistant ? [{ id: 'purchases' as PageId, icon: 'box', label: 'Achats fournisseurs', sec: 'Gestion' }] : []),
     ...(!isTech && !isAssistant ? [{ id: 'findash' as PageId, icon: 'dashboard', label: 'Dashboard financier', sec: 'Gestion' }] : []),
     { id: 'messages', icon: 'messages', label: 'Messagerie', sec: 'Communication' },
     ...(isSuper || isAdmin ? [{ id: 'users' as PageId, icon: 'users', label: 'Utilisateurs', sec: 'Admin' }] : []),
@@ -214,8 +216,8 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders'],
-    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders'],
+    super_admin: ['dashboard', 'companies', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders'],
+    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders'],
     assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'messages'],
     technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'livemap', 'unavail', 'messages'],
   };
@@ -241,6 +243,7 @@ const AppContent: React.FC = () => {
       case 'unavail': return <UnavailabilitiesPage user={user} />;
       case 'treasury': return <TreasuryPage user={user} />;
       case 'expenses': return <ExpensesPage user={user} />;
+      case 'purchases': return <PurchaseOrdersPage user={user} />;
       case 'findash': return <FinancialDashboard user={user} />;
       case 'signatures': return <SignaturesAdmin user={user} />;
       case 'cronlogs': return <CronLogsAdmin user={user} />;
