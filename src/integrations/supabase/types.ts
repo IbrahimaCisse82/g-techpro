@@ -825,6 +825,7 @@ export type Database = {
           created_at: string
           id: string
           is_read: boolean
+          push_sent_at: string | null
           title: string
           type: string
           user_id: string | null
@@ -835,6 +836,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean
+          push_sent_at?: string | null
           title: string
           type?: string
           user_id?: string | null
@@ -845,6 +847,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean
+          push_sent_at?: string | null
           title?: string
           type?: string
           user_id?: string | null
