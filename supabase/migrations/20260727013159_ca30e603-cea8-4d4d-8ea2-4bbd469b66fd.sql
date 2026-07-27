@@ -1,0 +1,2 @@
+ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS push_sent_at timestamptz;
+CREATE INDEX IF NOT EXISTS idx_notifications_push_pending ON public.notifications (created_at) WHERE push_sent_at IS NULL;
