@@ -32,10 +32,12 @@ import SignaturesAdmin from '@/pages/SignaturesAdmin';
 import CronLogsAdmin from '@/pages/CronLogsAdmin';
 import RemindersAdmin from '@/pages/RemindersAdmin';
 import PurchaseOrdersPage from '@/pages/PurchaseOrders';
+import SubscriptionsPage from '@/pages/Subscriptions';
+import LandingPage from '@/pages/Landing';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases' | 'subscriptions';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
@@ -55,6 +57,7 @@ const AppContent: React.FC = () => {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [showLogin, setShowLogin] = useState(false);
   const { supported: pushSupported, permission: pushPerm, subscribe: subscribePush } = usePushNotifications(user?.user_id || null, user?.company_id || null);
 
   useEffect(() => {
