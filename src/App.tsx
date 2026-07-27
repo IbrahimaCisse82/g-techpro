@@ -32,10 +32,12 @@ import SignaturesAdmin from '@/pages/SignaturesAdmin';
 import CronLogsAdmin from '@/pages/CronLogsAdmin';
 import RemindersAdmin from '@/pages/RemindersAdmin';
 import PurchaseOrdersPage from '@/pages/PurchaseOrders';
+import SubscriptionsPage from '@/pages/Subscriptions';
+import LandingPage from '@/pages/Landing';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases' | 'subscriptions';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
@@ -55,6 +57,7 @@ const AppContent: React.FC = () => {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [showLogin, setShowLogin] = useState(false);
   const { supported: pushSupported, permission: pushPerm, subscribe: subscribePush } = usePushNotifications(user?.user_id || null, user?.company_id || null);
 
   useEffect(() => {
@@ -168,7 +171,10 @@ const AppContent: React.FC = () => {
     return <><ValidateDevisPage /><Toasts /></>;
   }
 
-  if (!user) return <><LoginPage /><Toasts /></>;
+  if (!user) {
+    if (!showLogin) return <><LandingPage onLogin={() => setShowLogin(true)} /><Toasts /></>;
+    return <><LoginPage /><Toasts /></>;
+  }
 
   // MFA gate (mandatory for all roles)
   if (!mfaChecked) return <div className="flex items-center justify-center h-dvh"><Loader /></div>;
@@ -187,6 +193,7 @@ const AppContent: React.FC = () => {
   const NAV: NavItem[] = [
     { id: 'dashboard', icon: 'dashboard', label: 'Tableau de bord', sec: 'Principal' },
     ...(isSuper ? [{ id: 'companies' as PageId, icon: 'companies', label: 'Entreprises', sec: 'Principal' }] : []),
+    ...(isSuper ? [{ id: 'subscriptions' as PageId, icon: 'finance', label: 'Abonnements', sec: 'Principal' }] : []),
     ...(!isTech ? [{ id: 'clients' as PageId, icon: 'clients', label: 'Clients', sec: 'Gestion' }] : []),
     { id: 'demandes' as PageId, icon: 'inbox', label: 'Demandes', sec: 'Gestion' },
     { id: 'interventions', icon: 'interventions', label: 'Interventions', sec: 'Gestion' },
@@ -216,7 +223,7 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders'],
+    super_admin: ['dashboard', 'companies', 'subscriptions', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders'],
     admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders'],
     assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'messages'],
     technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'livemap', 'unavail', 'messages'],
@@ -228,6 +235,7 @@ const AppContent: React.FC = () => {
     switch (safePage) {
       case 'dashboard': return <Dashboard user={user} />;
       case 'companies': return <CompaniesPage user={user} />;
+      case 'subscriptions': return <SubscriptionsPage user={user} />;
       case 'clients': return <ClientsPage user={user} />;
       case 'demandes': return <DemandesPage user={user} />;
       case 'interventions': return <InterventionsPage user={user} />;
