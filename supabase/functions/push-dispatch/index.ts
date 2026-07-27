@@ -13,8 +13,6 @@ interface NotifRow {
   company_id: string | null;
   title: string | null;
   body: string | null;
-  message: string | null;
-  link: string | null;
   type: string | null;
 }
 
@@ -50,7 +48,7 @@ Deno.serve(async (req) => {
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const { data: notifs, error } = await supabase
       .from("notifications")
-      .select("id, user_id, company_id, title, body, message, link, type")
+      .select("id, user_id, company_id, title, body, type")
       .is("push_sent_at", null)
       .gte("created_at", since)
       .order("created_at", { ascending: true })
@@ -73,8 +71,8 @@ Deno.serve(async (req) => {
             { endpoint: s.endpoint, keys: { p256dh: s.keys_p256dh, auth: s.keys_auth } },
             JSON.stringify({
               title: n.title || "G-TechPro",
-              body: n.body || n.message || "",
-              url: n.link || "/",
+              body: n.body || "",
+              url: "/",
               tag: n.type || "notification",
             }),
           );
