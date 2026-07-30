@@ -8,6 +8,7 @@ import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
 import SignaturePad from '@/components/SignaturePad';
+import { usePlan, isUnlimited } from '@/hooks/usePlan';
 
 interface Props { user: AppUser; }
 
@@ -253,12 +254,19 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   if (loading) return <Loader />;
 
   const rapportJson = detailModal?.rapport_json as unknown as RapportData | null;
+  const planBadge = plan ? (
+    <span className="badge b-gray" title={`Offre ${plan.plan_name}`}>
+      {plan.plan_name}
+      {!isUnlimited(plan.max_interventions_per_month) && ` · ${plan.used_interventions}/${plan.max_interventions_per_month} ce mois`}
+    </span>
+  ) : null;
 
   return (
     <div className="fade-up">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.6px' }}>Interventions</div>
+          {planBadge}
           <div className="filters">
             {FILTERS.map(f => {
               const cnt = f.k === 'all' ? items.length : items.filter(i => i.status === f.k).length;
