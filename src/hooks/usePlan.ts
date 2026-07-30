@@ -1,5 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import {
+  isUnlimited, isAtLimit, isNearLimit, usageRatio, remaining,
+  canCreateUser, canCreateIntervention,
+} from '@/lib/planGuards';
 
 export interface PlanUsage {
   plan_id: string;
@@ -11,9 +15,7 @@ export interface PlanUsage {
   used_interventions: number;
 }
 
-const UNLIMITED = 999999;
-
-export const isUnlimited = (n: number | null | undefined) => n == null || n >= UNLIMITED;
+export { isUnlimited };
 
 export function usePlan() {
   const [plan, setPlan] = useState<PlanUsage | null>(null);
@@ -28,12 +30,19 @@ export function usePlan() {
 
   useEffect(() => { reload(); }, [reload]);
 
-  const interventionsLeft = plan && !isUnlimited(plan.max_interventions_per_month)
-    ? Math.max(0, plan.max_interventions_per_month - Number(plan.used_interventions))
-    : null;
-  const usersLeft = plan && !isUnlimited(plan.max_users)
-    ? Math.max(0, plan.max_users - Number(plan.used_users))
-    : null;
-
-  return { plan, loading, reload, interventionsLeft, usersLeft };
+  return {
+    plan,
+    loading,
+    reload,
+    interventionsLeft: plan ? remaining(plan.used_interventions, plan.max_interventions_per_month) : null,
+    usersLeft: plan ? remaining(plan.used_users, plan.max_users) : null,
+    interventionsRatio: plan ? usageRatio(plan.used_interventions, plan.max_interventions_per_month) : 0,
+    usersRatio: plan ? usageRatio(plan.used_users, plan.max_users) : 0,
+    usersNearLimit: plan ? isNearLimit(plan.used_users, plan.max_users) : false,
+    interventionsNearLimit: plan ? isNearLimit(plan.used_interventions, plan.max_interventions_per_month) : false,
+    usersAtLimit: plan ? isAtLimit(plan.used_users, plan.max_users) : false,
+    interventionsAtLimit: plan ? isAtLimit(plan.used_interventions, plan.max_interventions_per_month) : false,
+    canCreateUser: canCreateUser(plan),
+    canCreateIntervention: canCreateIntervention(plan),
+  };
 }
