@@ -1879,9 +1879,22 @@ export type Database = {
         Args: { _company_id: string }
         Returns: boolean
       }
+      check_user_quota: { Args: { _company_id: string }; Returns: boolean }
       generate_contract_intervention: {
         Args: { _contract_id: string }
         Returns: string
+      }
+      get_my_plan: {
+        Args: never
+        Returns: {
+          max_interventions_per_month: number
+          max_storage_gb: number
+          max_users: number
+          plan_id: string
+          plan_name: string
+          used_interventions: number
+          used_users: number
+        }[]
       }
       get_user_company_id: { Args: { _user_id: string }; Returns: string }
       get_user_role: {
