@@ -254,7 +254,6 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   if (loading) return <Loader />;
 
   const rapportJson = detailModal?.rapport_json as unknown as RapportData | null;
-  const { plan } = usePlan();
   const planBadge = plan ? (
     <span className="badge b-gray" title={`Offre ${plan.plan_name}`}>
       {plan.plan_name}
