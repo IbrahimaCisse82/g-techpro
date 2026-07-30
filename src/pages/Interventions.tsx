@@ -9,6 +9,7 @@ import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
 import SignaturePad from '@/components/SignaturePad';
 import { usePlan, isUnlimited } from '@/hooks/usePlan';
+import { QUOTA_INTERVENTION_MSG } from '@/lib/planGuards';
 
 interface Props { user: AppUser; }
 
