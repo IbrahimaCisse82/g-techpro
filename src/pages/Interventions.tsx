@@ -222,7 +222,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
     // Vérification du quota mensuel selon le plan d'abonnement
     const { data: quotaOk } = await supabase.rpc('check_intervention_quota', { _company_id: user.company_id });
     if (quotaOk === false) {
-      toast.error('Quota mensuel d\'interventions atteint. Passez à un plan supérieur.');
+      toast.error(QUOTA_INTERVENTION_MSG);
       return;
     }
     const { error } = await supabase.from('interventions').insert({
