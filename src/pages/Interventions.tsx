@@ -237,6 +237,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
     toast.success('Intervention planifiée'); setModal(false);
     setForm({ title: '', type: 'Maintenance', priority: 'normale', client_id: '', assigned_to: '', description: '', scheduled_at: '', service_type: 'depannage' });
     load();
+    reloadPlan();
   };
 
   const exportCSV = () => {
