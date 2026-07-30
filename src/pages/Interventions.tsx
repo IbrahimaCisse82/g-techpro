@@ -249,7 +249,8 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
   };
 
   const FILTERS = [{ k: 'all', l: 'Toutes' }, { k: 'planifiee', l: 'Planifiées' }, { k: 'en_cours', l: 'En cours' }, { k: 'terminee', l: 'Terminées' }, { k: 'annulee', l: 'Annulées' }];
-  const { plan } = usePlan();
+  const { plan, reload: reloadPlan, canCreateIntervention, interventionsNearLimit, interventionsLeft } = usePlan();
+  const quotaBlocked = !canCreateIntervention;
   const filtered = filter === 'all' ? items.filter(i => i.status !== 'demande') : items.filter(i => i.status === filter);
   const STEPS = ['Travaux', 'Matériaux', 'Signature'];
 
@@ -257,7 +258,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
 
   const rapportJson = detailModal?.rapport_json as unknown as RapportData | null;
   const planBadge = plan ? (
-    <span className="badge b-gray" title={`Offre ${plan.plan_name}`}>
+    <span className={`badge ${quotaBlocked ? 'b-red' : interventionsNearLimit ? 'b-orange' : 'b-gray'}`} title={`Offre ${plan.plan_name}`}>
       {plan.plan_name}
       {!isUnlimited(plan.max_interventions_per_month) && ` · ${plan.used_interventions}/${plan.max_interventions_per_month} ce mois`}
     </span>
@@ -280,7 +281,10 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button className="btn btn-ghost btn-sm" onClick={exportCSV}><Ico n="download" size={13} /> CSV</button>
-          {canCreate && <button className="btn btn-primary btn-sm" onClick={() => setModal(true)}><Ico n="plus" size={13} /> Planifier</button>}
+          {canCreate && <button className="btn btn-primary btn-sm" disabled={quotaBlocked}
+            title={quotaBlocked ? QUOTA_INTERVENTION_MSG : interventionsLeft != null ? `${interventionsLeft} intervention(s) restante(s) ce mois` : undefined}
+            onClick={() => { if (quotaBlocked) { toast.error(QUOTA_INTERVENTION_MSG); return; } setModal(true); }}>
+            <Ico n="plus" size={13} /> Planifier</button>}
         </div>
       </div>
 
