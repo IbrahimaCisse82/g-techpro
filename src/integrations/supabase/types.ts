@@ -862,6 +862,67 @@ export type Database = {
           },
         ]
       }
+      plan_change_logs: {
+        Row: {
+          actor_email: string | null
+          actor_id: string | null
+          change_type: string
+          company_id: string
+          created_at: string
+          id: string
+          new_plan_id: string | null
+          new_plan_name: string | null
+          previous_plan_id: string | null
+          previous_plan_name: string | null
+        }
+        Insert: {
+          actor_email?: string | null
+          actor_id?: string | null
+          change_type: string
+          company_id: string
+          created_at?: string
+          id?: string
+          new_plan_id?: string | null
+          new_plan_name?: string | null
+          previous_plan_id?: string | null
+          previous_plan_name?: string | null
+        }
+        Update: {
+          actor_email?: string | null
+          actor_id?: string | null
+          change_type?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          new_plan_id?: string | null
+          new_plan_name?: string | null
+          previous_plan_id?: string | null
+          previous_plan_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_change_logs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_change_logs_new_plan_id_fkey"
+            columns: ["new_plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_change_logs_previous_plan_id_fkey"
+            columns: ["previous_plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_messages: {
         Row: {
           attachment_url: string | null
@@ -1916,6 +1977,10 @@ export type Database = {
         Returns: string
       }
       next_po_number: { Args: { _company_id: string }; Returns: string }
+      notify_quota_threshold: {
+        Args: { _company_id: string; _kind: string }
+        Returns: undefined
+      }
       process_due_contracts: { Args: never; Returns: number }
       receive_purchase_order: { Args: { _po_id: string }; Returns: string }
     }
