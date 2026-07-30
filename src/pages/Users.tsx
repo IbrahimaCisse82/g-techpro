@@ -7,6 +7,8 @@ import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
+import { usePlan } from '@/hooks/usePlan';
+import { isUnlimited, QUOTA_USER_MSG } from '@/lib/planGuards';
 
 const RL: Record<string, string> = { super_admin: '⚡ Super Admin', admin_entreprise: '👔 Admin', technicien: '🔧 Technicien', assistant: '📋 Assistant' };
 const ROLES: Enums<'app_role'>[] = ['super_admin', 'admin_entreprise', 'technicien', 'assistant'];
@@ -27,6 +29,8 @@ const UsersPage: React.FC<{ user: AppUser }> = ({ user }) => {
   const [inviteForm, setInviteForm] = useState({ email: '', first_name: '', last_name: '', role: 'technicien' as Enums<'app_role'>, company_id: '' });
   const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
   const isSuper = user.role === 'super_admin';
+  const { plan, reload: reloadPlan, canCreateUser, usersNearLimit, usersLeft } = usePlan();
+  const quotaBlocked = !isSuper && !canCreateUser;
 
   const load = async () => {
     const { data: profiles } = await supabase.from('profiles').select('*, companies(name)').order('first_name');
@@ -64,6 +68,10 @@ const UsersPage: React.FC<{ user: AppUser }> = ({ user }) => {
     const companyId = isSuper ? inviteForm.company_id : user.company_id;
     if (!companyId) { toast.error('Sélectionnez une entreprise'); return; }
 
+    // Garde-fou API : re-vérification du quota côté base avant création
+    const { data: quotaOk } = await supabase.rpc('check_user_quota', { _company_id: companyId });
+    if (quotaOk === false) { toast.error(QUOTA_USER_MSG); return; }
+
     const { data, error } = await supabase.auth.signUp({
       email: inviteForm.email,
       password: Math.random().toString(36).slice(-12) + 'A1!',
@@ -78,6 +86,7 @@ const UsersPage: React.FC<{ user: AppUser }> = ({ user }) => {
     setInviteModal(false);
     setInviteForm({ email: '', first_name: '', last_name: '', role: 'technicien', company_id: '' });
     load();
+    reloadPlan();
   };
 
   const exportCSV = () => {
@@ -100,12 +109,23 @@ const UsersPage: React.FC<{ user: AppUser }> = ({ user }) => {
   return (
     <div className="fade-up">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
-        <div style={{ fontSize: 22, fontWeight: 800 }}>Utilisateurs ({filtered.length})</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 22, fontWeight: 800 }}>Utilisateurs ({filtered.length})</div>
+          {plan && !isUnlimited(plan.max_users) && (
+            <span className={`badge ${quotaBlocked ? 'b-red' : usersNearLimit ? 'b-orange' : 'b-gray'}`} title={`Offre ${plan.plan_name}`}>
+              {plan.plan_name} · {plan.used_users}/{plan.max_users} utilisateurs
+            </span>
+          )}
+        </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <input placeholder="Rechercher..." value={search} onChange={e => setSearch(e.target.value)}
             style={{ paddingLeft: 10, paddingRight: 10, height: 32, background: 'hsl(var(--surface2))', border: '1px solid hsl(var(--border2))', borderRadius: 7, color: 'hsl(var(--text))', fontFamily: "'Inter',sans-serif", fontSize: 13, outline: 'none', width: 180 }} />
           <button className="btn btn-ghost btn-sm" onClick={exportCSV}><Ico n="download" size={13} /> CSV</button>
-          <button className="btn btn-primary btn-sm" onClick={() => setInviteModal(true)}><Ico n="plus" size={13} /> Inviter</button>
+          <button className="btn btn-primary btn-sm" disabled={quotaBlocked}
+            title={quotaBlocked ? QUOTA_USER_MSG : usersLeft != null ? `${usersLeft} place(s) restante(s)` : undefined}
+            onClick={() => { if (quotaBlocked) { toast.error(QUOTA_USER_MSG); return; } setInviteModal(true); }}>
+            <Ico n="plus" size={13} /> Inviter
+          </button>
         </div>
       </div>
 
@@ -198,7 +218,7 @@ const UsersPage: React.FC<{ user: AppUser }> = ({ user }) => {
             </div>
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setInviteModal(false)}>Annuler</button>
-              <button className="btn btn-primary" onClick={inviteUser}><Ico n="plus" size={13} /> Inviter</button>
+              <button className="btn btn-primary" onClick={inviteUser} disabled={quotaBlocked}><Ico n="plus" size={13} /> Inviter</button>
             </div>
           </div>
         </div>
