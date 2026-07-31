@@ -34,11 +34,12 @@ import RemindersAdmin from '@/pages/RemindersAdmin';
 import PurchaseOrdersPage from '@/pages/PurchaseOrders';
 import SubscriptionsPage from '@/pages/Subscriptions';
 import MyPlanPage from '@/pages/MyPlan';
+import QuotaAlertsPage from '@/pages/QuotaAlerts';
 import LandingPage from '@/pages/Landing';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases' | 'subscriptions' | 'myplan';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases' | 'subscriptions' | 'myplan' | 'quotas';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
@@ -216,6 +217,7 @@ const AppContent: React.FC = () => {
     ...(isSuper || isAdmin ? [{ id: 'cronlogs' as PageId, icon: 'activity', label: 'Jobs cron', sec: 'Admin' }] : []),
     ...(isSuper || isAdmin ? [{ id: 'reminders' as PageId, icon: 'finance', label: 'Relances', sec: 'Admin' }] : []),
     ...(isSuper || isAdmin ? [{ id: 'myplan' as PageId, icon: 'finance', label: 'Mon abonnement', sec: 'Admin' }] : []),
+    ...(isSuper || isAdmin ? [{ id: 'quotas' as PageId, icon: 'activity', label: 'Alertes quota', sec: 'Admin' }] : []),
   ];
 
   const secs = [...new Set(NAV.map(n => n.sec))];
@@ -225,8 +227,8 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'subscriptions', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan'],
-    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan'],
+    super_admin: ['dashboard', 'companies', 'subscriptions', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas'],
+    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas'],
     assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'messages'],
     technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'livemap', 'unavail', 'messages'],
   };
@@ -259,6 +261,7 @@ const AppContent: React.FC = () => {
       case 'cronlogs': return <CronLogsAdmin user={user} />;
       case 'reminders': return <RemindersAdmin user={user} />;
       case 'myplan': return <MyPlanPage user={user} />;
+      case 'quotas': return <QuotaAlertsPage user={user} />;
       default: return <Dashboard user={user} />;
     }
   };
