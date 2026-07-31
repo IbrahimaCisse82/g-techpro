@@ -173,10 +173,13 @@ export type Database = {
       }
       companies: {
         Row: {
+          billing_period: Database["public"]["Enums"]["billing_period"]
+          cancel_at_period_end: boolean
           client_count: number
           contact_email: string | null
           contact_phone: string | null
           created_at: string
+          grace_period_ends_at: string | null
           id: string
           licence_expires_at: string | null
           monthly_revenue: number
@@ -186,14 +189,18 @@ export type Database = {
           status: string
           subscription_end: string | null
           subscription_start: string | null
+          subscription_status: Database["public"]["Enums"]["subscription_status"]
           updated_at: string
           user_count: number
         }
         Insert: {
+          billing_period?: Database["public"]["Enums"]["billing_period"]
+          cancel_at_period_end?: boolean
           client_count?: number
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
+          grace_period_ends_at?: string | null
           id?: string
           licence_expires_at?: string | null
           monthly_revenue?: number
@@ -203,14 +210,18 @@ export type Database = {
           status?: string
           subscription_end?: string | null
           subscription_start?: string | null
+          subscription_status?: Database["public"]["Enums"]["subscription_status"]
           updated_at?: string
           user_count?: number
         }
         Update: {
+          billing_period?: Database["public"]["Enums"]["billing_period"]
+          cancel_at_period_end?: boolean
           client_count?: number
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
+          grace_period_ends_at?: string | null
           id?: string
           licence_expires_at?: string | null
           monthly_revenue?: number
@@ -220,6 +231,7 @@ export type Database = {
           status?: string
           subscription_end?: string | null
           subscription_start?: string | null
+          subscription_status?: Database["public"]["Enums"]["subscription_status"]
           updated_at?: string
           user_count?: number
         }
@@ -858,6 +870,81 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_transactions: {
+        Row: {
+          amount: number
+          billing_period: Database["public"]["Enums"]["billing_period"]
+          company_id: string
+          created_at: string
+          currency: string
+          event_type: string
+          failure_reason: string | null
+          id: string
+          paid_at: string | null
+          period_end: string | null
+          period_start: string | null
+          plan_id: string | null
+          provider: string
+          provider_subscription_id: string | null
+          provider_transaction_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          billing_period?: Database["public"]["Enums"]["billing_period"]
+          company_id: string
+          created_at?: string
+          currency?: string
+          event_type?: string
+          failure_reason?: string | null
+          id?: string
+          paid_at?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          plan_id?: string | null
+          provider?: string
+          provider_subscription_id?: string | null
+          provider_transaction_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          billing_period?: Database["public"]["Enums"]["billing_period"]
+          company_id?: string
+          created_at?: string
+          currency?: string
+          event_type?: string
+          failure_reason?: string | null
+          id?: string
+          paid_at?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          plan_id?: string | null
+          provider?: string
+          provider_subscription_id?: string | null
+          provider_transaction_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_transactions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_transactions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
             referencedColumns: ["id"]
           },
         ]
@@ -1936,6 +2023,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_subscription_event: {
+        Args: {
+          _company_id: string
+          _event: string
+          _period?: Database["public"]["Enums"]["billing_period"]
+          _period_end?: string
+          _plan_id?: string
+        }
+        Returns: undefined
+      }
       check_intervention_quota: {
         Args: { _company_id: string }
         Returns: boolean
@@ -1948,11 +2045,18 @@ export type Database = {
       get_my_plan: {
         Args: never
         Returns: {
+          billing_period: Database["public"]["Enums"]["billing_period"]
+          cancel_at_period_end: boolean
+          grace_period_ends_at: string
           max_interventions_per_month: number
           max_storage_gb: number
           max_users: number
           plan_id: string
           plan_name: string
+          price_monthly: number
+          price_yearly: number
+          subscription_end: string
+          subscription_status: Database["public"]["Enums"]["subscription_status"]
           used_interventions: number
           used_users: number
         }[]
@@ -1982,10 +2086,12 @@ export type Database = {
         Returns: undefined
       }
       process_due_contracts: { Args: never; Returns: number }
+      process_subscription_expiries: { Args: never; Returns: number }
       receive_purchase_order: { Args: { _po_id: string }; Returns: string }
     }
     Enums: {
       app_role: "super_admin" | "admin_entreprise" | "technicien" | "assistant"
+      billing_period: "mensuel" | "annuel"
       document_status:
         | "brouillon"
         | "envoye"
@@ -2016,6 +2122,7 @@ export type Database = {
         | "recu"
         | "annule"
       service_type: "diagnostic" | "depannage"
+      subscription_status: "actif" | "essai" | "impaye" | "annule" | "expire"
       treasury_account_type: "caisse" | "banque" | "mobile_money" | "cheque"
       treasury_movement_type: "encaissement" | "decaissement" | "virement"
     }
@@ -2146,6 +2253,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["super_admin", "admin_entreprise", "technicien", "assistant"],
+      billing_period: ["mensuel", "annuel"],
       document_status: [
         "brouillon",
         "envoye",
@@ -2180,6 +2288,7 @@ export const Constants = {
         "annule",
       ],
       service_type: ["diagnostic", "depannage"],
+      subscription_status: ["actif", "essai", "impaye", "annule", "expire"],
       treasury_account_type: ["caisse", "banque", "mobile_money", "cheque"],
       treasury_movement_type: ["encaissement", "decaissement", "virement"],
     },
