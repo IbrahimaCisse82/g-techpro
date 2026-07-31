@@ -5,6 +5,9 @@ import {
   canCreateUser, canCreateIntervention,
 } from '@/lib/planGuards';
 
+export type SubscriptionStatus = 'actif' | 'essai' | 'impaye' | 'annule' | 'expire';
+export type BillingPeriod = 'mensuel' | 'annuel';
+
 export interface PlanUsage {
   plan_id: string;
   plan_name: string;
@@ -13,6 +16,13 @@ export interface PlanUsage {
   max_storage_gb: number;
   used_users: number;
   used_interventions: number;
+  price_monthly: number;
+  price_yearly: number;
+  subscription_status: SubscriptionStatus;
+  billing_period: BillingPeriod;
+  subscription_end: string | null;
+  cancel_at_period_end: boolean;
+  grace_period_ends_at: string | null;
 }
 
 export { isUnlimited };
@@ -44,5 +54,8 @@ export function usePlan() {
     interventionsAtLimit: plan ? isAtLimit(plan.used_interventions, plan.max_interventions_per_month) : false,
     canCreateUser: canCreateUser(plan),
     canCreateIntervention: canCreateIntervention(plan),
+    isPaid: !!plan && plan.price_monthly > 0,
+    isDelinquent: plan?.subscription_status === 'impaye',
+    isCancelling: !!plan?.cancel_at_period_end,
   };
 }
