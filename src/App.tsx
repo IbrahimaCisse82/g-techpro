@@ -32,6 +32,7 @@ import SignaturesAdmin from '@/pages/SignaturesAdmin';
 import CronLogsAdmin from '@/pages/CronLogsAdmin';
 import RemindersAdmin from '@/pages/RemindersAdmin';
 import PurchaseOrdersPage from '@/pages/PurchaseOrders';
+import SuppliersPage from '@/pages/Suppliers';
 import SubscriptionsPage from '@/pages/Subscriptions';
 import MyPlanPage from '@/pages/MyPlan';
 import QuotaAlertsPage from '@/pages/QuotaAlerts';
@@ -40,7 +41,7 @@ import LandingPage from '@/pages/Landing';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases' | 'subscriptions' | 'myplan' | 'quotas' | 'upgrade';
+type PageId = 'dashboard' | 'companies' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases' | 'suppliers' | 'subscriptions' | 'myplan' | 'quotas' | 'upgrade';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
@@ -209,6 +210,7 @@ const AppContent: React.FC = () => {
     ...(!isTech && !isAssistant ? [{ id: 'finance' as PageId, icon: 'finance', label: 'Finances', sec: 'Gestion' }] : []),
     ...(!isTech && !isAssistant ? [{ id: 'treasury' as PageId, icon: 'finance', label: 'Trésorerie', sec: 'Gestion' }] : []),
     ...(!isTech && !isAssistant ? [{ id: 'expenses' as PageId, icon: 'finance', label: 'Dépenses', sec: 'Gestion' }] : []),
+    ...(!isTech ? [{ id: 'suppliers' as PageId, icon: 'companies', label: 'Fournisseurs', sec: 'Gestion' }] : []),
     ...(!isTech && !isAssistant ? [{ id: 'purchases' as PageId, icon: 'box', label: 'Achats fournisseurs', sec: 'Gestion' }] : []),
     ...(!isTech && !isAssistant ? [{ id: 'findash' as PageId, icon: 'dashboard', label: 'Dashboard financier', sec: 'Gestion' }] : []),
     { id: 'messages', icon: 'messages', label: 'Messagerie', sec: 'Communication' },
@@ -229,9 +231,9 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'subscriptions', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
-    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
-    assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'messages'],
+    super_admin: ['dashboard', 'companies', 'subscriptions', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'suppliers', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
+    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'suppliers', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
+    assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'suppliers', 'messages'],
     technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'livemap', 'unavail', 'messages'],
   };
   const allowed = ALLOWED[user.role] || ['dashboard'];
@@ -258,6 +260,7 @@ const AppContent: React.FC = () => {
       case 'treasury': return <TreasuryPage user={user} />;
       case 'expenses': return <ExpensesPage user={user} />;
       case 'purchases': return <PurchaseOrdersPage user={user} />;
+      case 'suppliers': return <SuppliersPage user={user} />;
       case 'findash': return <FinancialDashboard user={user} />;
       case 'signatures': return <SignaturesAdmin user={user} />;
       case 'cronlogs': return <CronLogsAdmin user={user} />;
