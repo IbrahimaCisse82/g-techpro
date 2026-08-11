@@ -173,6 +173,40 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     load();
   };
 
+  // Avoir (note de crédit) — seule façon légale d'annuler/corriger une facture émise
+  const createCreditNote = async (doc: DocumentRow) => {
+    if (!user.company_id) return;
+    if (!confirm(`Émettre un avoir pour la facture ${doc.number} ? (annulation comptable du montant)`)) return;
+    const { data: numData, error: numErr } = await supabase.rpc('next_document_number', {
+      _company_id: user.company_id,
+      _type: 'avoir' as Tables<'documents'>['type'],
+    });
+    if (numErr || !numData) { toast.error('Erreur numérotation: ' + (numErr?.message || '')); return; }
+    const avoirNum = numData as string;
+    const { data: newDoc, error } = await supabase.from('documents').insert({
+      company_id: user.company_id, number: avoirNum, type: 'avoir' as Tables<'documents'>['type'],
+      client_id: doc.client_id,
+      subtotal: -doc.subtotal, tax_rate: doc.tax_rate,
+      tax_amount: -doc.tax_amount, total: -doc.total,
+      discount_amount: -doc.discount_amount,
+      notes: `Avoir sur facture ${doc.number}. ${doc.notes || ''}`,
+      issue_date: new Date().toISOString().slice(0, 10),
+      intervention_id: doc.intervention_id,
+    }).select().single();
+    if (error || !newDoc) { toast.error('Erreur: ' + (error?.message || '')); return; }
+
+    const { data: lines } = await supabase.from('line_items').select('*').eq('document_id', doc.id);
+    if (lines?.length) {
+      await supabase.from('line_items').insert(lines.map(l => ({
+        document_id: newDoc.id, description: `Avoir — ${l.description}`,
+        quantity: l.quantity, unit: l.unit, unit_price: -l.unit_price,
+      })));
+    }
+    toast.success(`Avoir ${avoirNum} émis pour ${doc.number}`);
+    setDetailDoc(null);
+    load();
+  };
+
   const exportCSV = () => {
     const headers = ['N°', 'Type', 'Client', 'Total TTC', 'Paiement', 'Date'];
     const rows = filtered.map(d => [d.number, d.type, d.clients?.raison_sociale || '', d.total, d.payment_status, d.issue_date]);
@@ -300,6 +334,9 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
                       <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--info))', fontSize: 11 }} onClick={() => generateValidationLink(d)} title="Copier le lien de validation"><Ico n="link" size={11} /> Lien</button>
                       <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--success))', fontSize: 11 }} onClick={() => convertToInvoice(d)}>→ Facture</button>
                     </>
+                  )}
+                  {d.type === 'facture' && canCreate && (
+                    <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--warning))', fontSize: 11 }} onClick={() => createCreditNote(d)} title="Émettre un avoir (annulation comptable)">↩ Avoir</button>
                   )}
                 </div>
               </td>
