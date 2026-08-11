@@ -155,8 +155,6 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const generateValidationLink = async (doc: DocumentRow) => {
     const token = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(); // 30 jours
-    const token = crypto.randomUUID();
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(); // 30 jours
     const { error } = await supabase.from('documents').update({
       validation_token: token,
       validation_token_expires_at: expiresAt,
