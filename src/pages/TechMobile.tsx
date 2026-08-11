@@ -6,7 +6,8 @@ import Loader from '@/components/Loader';
 
 interface Intervention {
   id: string; title: string; description: string | null; status: string; priority: string | null;
-  scheduled_at: string | null; started_at: string | null; completed_at: string | null;
+  scheduled_at: string | null; completed_at: string | null;
+  rapport_json: unknown;
   client_id: string | null; assigned_to: string | null;
   clients?: { raison_sociale: string; address: string | null; city: string | null; phone: string | null } | null;
 }
@@ -25,28 +26,86 @@ const PRI_CONF: Record<string, { label: string; color: string }> = {
   urgente: { label: 'URGENT', color: '#ef4444' },
 };
 
+// ---- File d'attente hors-ligne ----
+const QUEUE_KEY = 'gtp_offline_queue';
+interface QueuedOp {
+  id: string;
+  intervention_id: string;
+  patch: Record<string, unknown>;
+  at: string;
+}
+const readQueue = (): QueuedOp[] => {
+  try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]') as QueuedOp[]; } catch { return []; }
+};
+const writeQueue = (q: QueuedOp[]) => localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+
 const TechMobile: React.FC<{ user: AppUser; onOpenDesktop?: () => void }> = ({ user, onOpenDesktop }) => {
   const [interventions, setInterventions] = useState<Intervention[]>([]);
   const [loading, setLoading] = useState(true);
   const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
   const [selected, setSelected] = useState<Intervention | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [online, setOnline] = useState(navigator.onLine);
+  const [queued, setQueued] = useState<QueuedOp[]>(readQueue());
+  const [reportOpen, setReportOpen] = useState(false);
+  const [report, setReport] = useState({ constat: '', travaux: '', pieces: '', duree: '', recommandations: '' });
 
   const load = async () => {
     setLoading(true);
     const start = new Date(day + 'T00:00:00');
     const end = new Date(day + 'T23:59:59');
     const { data } = await supabase.from('interventions')
-      .select('id, title, description, status, priority, scheduled_at, started_at, completed_at, client_id, assigned_to, clients(raison_sociale, address, city, phone)')
+      .select('id, title, description, status, priority, scheduled_at, completed_at, rapport_json, client_id, assigned_to, clients(raison_sociale, address, city, phone)')
       .eq('assigned_to', user.user_id)
       .gte('scheduled_at', start.toISOString())
       .lte('scheduled_at', end.toISOString())
       .order('scheduled_at');
-    setInterventions((data as unknown as Intervention[]) || []);
+    const rows = (data as unknown as Intervention[]) || [];
+    setInterventions(rows);
+    try { localStorage.setItem(`gtp_cache_${day}`, JSON.stringify(rows)); } catch { /* quota */ }
     setLoading(false);
   };
 
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [day]);
+  const loadCache = () => {
+    try {
+      const raw = localStorage.getItem(`gtp_cache_${day}`);
+      setInterventions(raw ? (JSON.parse(raw) as Intervention[]) : []);
+    } catch { setInterventions([]); }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    if (navigator.onLine) load(); else loadCache();
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [day]);
+
+  const flushQueue = async () => {
+    const q = readQueue();
+    if (q.length === 0) return;
+    const rest: QueuedOp[] = [];
+    for (const op of q) {
+      const { error } = await supabase.from('interventions')
+        .update(op.patch as never).eq('id', op.intervention_id);
+      if (error) rest.push(op);
+    }
+    writeQueue(rest);
+    setQueued(rest);
+    if (rest.length < q.length) {
+      toast.success(`${q.length - rest.length} mise(s) à jour synchronisée(s)`);
+      await load();
+    }
+    if (rest.length > 0) toast.error(`${rest.length} opération(s) en échec de synchronisation`);
+  };
+
+  useEffect(() => {
+    const on = () => { setOnline(true); flushQueue(); };
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    if (navigator.onLine) flushQueue();
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, []);
 
   const counts = useMemo(() => {
     const c = { todo: 0, doing: 0, done: 0 };
@@ -58,17 +117,40 @@ const TechMobile: React.FC<{ user: AppUser; onOpenDesktop?: () => void }> = ({ u
     return c;
   }, [interventions]);
 
-  const setStatus = async (iv: Intervention, status: string) => {
+  const applyPatch = async (iv: Intervention, patch: Record<string, unknown>, okMsg: string) => {
+    if (!navigator.onLine) {
+      const q = [...readQueue(), { id: crypto.randomUUID(), intervention_id: iv.id, patch, at: new Date().toISOString() }];
+      writeQueue(q); setQueued(q);
+      setInterventions(prev => prev.map(x => x.id === iv.id ? { ...x, ...(patch as Partial<Intervention>) } : x));
+      toast.info('📴 Hors-ligne : action enregistrée, synchro automatique au retour du réseau');
+      setSelected(null);
+      return;
+    }
     setActionLoading(true);
-    const patch: { status: string; started_at?: string; completed_at?: string } = { status };
-    if (status === 'en_cours' && !iv.started_at) patch.started_at = new Date().toISOString();
-    if (status === 'terminee' && !iv.completed_at) patch.completed_at = new Date().toISOString();
-    const { error } = await (supabase.from('interventions') as unknown as { update: (p: typeof patch) => { eq: (c: string, v: string) => Promise<{ error: { message: string } | null }> } }).update(patch).eq('id', iv.id);
+    const { error } = await supabase.from('interventions').update(patch as never).eq('id', iv.id);
     setActionLoading(false);
     if (error) { toast.error(error.message); return; }
-    toast.success(status === 'en_cours' ? '▶️ Démarrée' : status === 'terminee' ? '✅ Terminée' : 'Mise à jour');
+    toast.success(okMsg);
     await load();
     setSelected(null);
+  };
+
+  const setStatus = (iv: Intervention, status: string) => {
+    const patch: Record<string, unknown> = { status };
+    if (status === 'terminee' && !iv.completed_at) patch.completed_at = new Date().toISOString();
+    return applyPatch(iv, patch, status === 'en_cours' ? '▶️ Démarrée' : status === 'annulee' ? 'Annulée' : 'Mise à jour');
+  };
+
+  const submitReport = async () => {
+    if (!selected) return;
+    if (!report.constat.trim() || !report.travaux.trim()) { toast.error('Constat et travaux réalisés sont obligatoires'); return; }
+    await applyPatch(selected, {
+      status: 'terminee',
+      completed_at: new Date().toISOString(),
+      rapport_json: { ...report, redige_par: `${user.first_name} ${user.last_name}`.trim(), redige_le: new Date().toISOString() },
+    }, '✅ Intervention terminée et rapport enregistré');
+    setReportOpen(false);
+    setReport({ constat: '', travaux: '', pieces: '', duree: '', recommandations: '' });
   };
 
   const dStr = new Date(day).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -80,6 +162,14 @@ const TechMobile: React.FC<{ user: AppUser; onOpenDesktop?: () => void }> = ({ u
     <div style={{ minHeight: '100dvh', background: 'hsl(225 30% 6%)', color: 'hsl(222 71% 93%)', paddingBottom: 80 }}>
       {/* Header */}
       <div style={{ position: 'sticky', top: 0, zIndex: 10, background: 'linear-gradient(180deg, hsl(225 30% 8%), hsl(225 30% 6%))', borderBottom: '1px solid hsl(225 25% 17%)', padding: '14px 16px' }}>
+        {(!online || queued.length > 0) && (
+          <div style={{ marginBottom: 10, padding: '8px 10px', borderRadius: 8, fontSize: 12, fontWeight: 600,
+            background: online ? '#f59e0b22' : '#ef444422', color: online ? '#f59e0b' : '#ef4444' }}>
+            {online
+              ? `🔄 ${queued.length} action(s) en attente de synchronisation`
+              : `📴 Mode hors-ligne${queued.length ? ` — ${queued.length} action(s) en file` : ''}`}
+          </div>
+        )}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <div>
             <div style={{ fontSize: 11, color: 'hsl(225 12% 60%)', textTransform: 'uppercase', letterSpacing: 0.5 }}>Bonjour</div>
@@ -154,21 +244,44 @@ const TechMobile: React.FC<{ user: AppUser; onOpenDesktop?: () => void }> = ({ u
             {selected.description && <div style={{ fontSize: 13, color: 'hsl(225 12% 80%)', marginBottom: 14, lineHeight: 1.5 }}>{selected.description}</div>}
 
             <div style={{ display: 'flex', gap: 8, marginBottom: 12, fontSize: 11, color: 'hsl(225 12% 60%)' }}>
-              {selected.started_at && <div>▶️ Démarrée à {new Date(selected.started_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>}
               {selected.completed_at && <div>✅ Finie à {new Date(selected.completed_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>}
             </div>
+
+            {reportOpen && (
+              <div style={{ background: 'hsl(225 25% 12%)', borderRadius: 12, padding: 12, marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ fontSize: 13, fontWeight: 700 }}>📝 Rapport d'intervention</div>
+                {([
+                  ['constat', 'Constat sur site *'],
+                  ['travaux', 'Travaux réalisés *'],
+                  ['pieces', 'Pièces utilisées'],
+                  ['duree', 'Durée (h)'],
+                  ['recommandations', 'Recommandations'],
+                ] as const).map(([k, label]) => (
+                  <label key={k} style={{ fontSize: 11, color: 'hsl(225 12% 70%)' }}>
+                    {label}
+                    <textarea
+                      rows={k === 'constat' || k === 'travaux' ? 3 : 1}
+                      value={report[k]}
+                      onChange={e => setReport(p => ({ ...p, [k]: e.target.value }))}
+                      style={{ width: '100%', marginTop: 4, background: 'hsl(225 30% 8%)', border: '1px solid hsl(225 25% 22%)', color: 'inherit', borderRadius: 8, padding: 8, fontSize: 13, resize: 'vertical' }}
+                    />
+                  </label>
+                ))}
+                <button disabled={actionLoading} onClick={submitReport} style={{ padding: 14, background: '#10b981', border: 'none', color: 'white', borderRadius: 10, fontSize: 15, fontWeight: 700 }}>💾 Enregistrer et terminer</button>
+              </div>
+            )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {selected.status === 'planifiee' && (
                 <button disabled={actionLoading} onClick={() => setStatus(selected, 'en_cours')} style={{ padding: 14, background: '#f59e0b', border: 'none', color: 'white', borderRadius: 10, fontSize: 15, fontWeight: 700 }}>▶️ Démarrer l'intervention</button>
               )}
-              {selected.status === 'en_cours' && (
-                <button disabled={actionLoading} onClick={() => setStatus(selected, 'terminee')} style={{ padding: 14, background: '#10b981', border: 'none', color: 'white', borderRadius: 10, fontSize: 15, fontWeight: 700 }}>✅ Terminer l'intervention</button>
+              {selected.status === 'en_cours' && !reportOpen && (
+                <button disabled={actionLoading} onClick={() => setReportOpen(true)} style={{ padding: 14, background: '#10b981', border: 'none', color: 'white', borderRadius: 10, fontSize: 15, fontWeight: 700 }}>✅ Terminer (rapport requis)</button>
               )}
               {selected.status !== 'annulee' && selected.status !== 'terminee' && (
                 <button disabled={actionLoading} onClick={() => setStatus(selected, 'annulee')} style={{ padding: 12, background: 'transparent', border: '1px solid #ef4444', color: '#ef4444', borderRadius: 10, fontSize: 13, fontWeight: 600 }}>❌ Annuler</button>
               )}
-              <button onClick={() => setSelected(null)} style={{ padding: 12, background: 'transparent', border: '1px solid hsl(225 25% 25%)', color: 'hsl(225 12% 75%)', borderRadius: 10, fontSize: 13 }}>Fermer</button>
+              <button onClick={() => { setSelected(null); setReportOpen(false); }} style={{ padding: 12, background: 'transparent', border: '1px solid hsl(225 25% 25%)', color: 'hsl(225 12% 75%)', borderRadius: 10, fontSize: 13 }}>Fermer</button>
             </div>
           </div>
         </div>
