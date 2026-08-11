@@ -207,13 +207,6 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     load();
   };
 
-  const unusedChangePaymentStatus = async (doc: DocumentRow, status: 'en_attente' | 'paye' | 'accepte' | 'refuse' | 'retard') => {
-    await supabase.from('documents').update({ payment_status: status }).eq('id', doc.id);
-    toast.success('Statut paiement mis à jour');
-    setDetailDoc(null);
-    load();
-  };
-
   const exportCSV = () => {
     const headers = ['N°', 'Type', 'Client', 'Total TTC', 'Paiement', 'Date'];
     const rows = filtered.map(d => [d.number, d.type, d.clients?.raison_sociale || '', d.total, d.payment_status, d.issue_date]);
