@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     const { data: docs, error } = await supabase
       .from("documents")
       .select("id, number, type, issue_date, total, subtotal, tax_amount, clients(raison_sociale)")
-      .eq("type", "facture")
+      .in("type", ["facture", "avoir"])
       .gte("issue_date", fromDate)
       .lte("issue_date", toDate)
       .order("issue_date");
@@ -54,23 +54,26 @@ Deno.serve(async (req) => {
 
     for (const d of (docs || [])) {
       const date = fmtDate(d.issue_date);
-      const lib = `Facture ${d.number}`;
+      const isAvoir = d.type === "avoir";
+      const lib = `${isAvoir ? "Avoir" : "Facture"} ${d.number}`;
       const cli: any = (d as any).clients;
       const cliName = cli?.raison_sociale || "Client";
       const auxNum = `411${String(ecrNum).padStart(4, "0")}`;
-      // Débit 411 client / Crédit 706 vente HT / Crédit 44571 TVA
+      // Facture : Débit 411 / Crédit 706 + 44571. Avoir : sens inversé (montants négatifs -> on bascule les colonnes).
+      const dr = (cents: number) => (cents >= 0 ? fmtAmount(cents) : "0,00");
+      const cr = (cents: number) => (cents < 0 ? fmtAmount(-cents) : "0,00");
       lines.push([
         "VE","Ventes",ecrNum,date,"411000","Clients",auxNum,cliName,d.number,date,lib,
-        fmtAmount(d.total),"0,00","","","","",""
+        dr(d.total),cr(d.total),"","","","",""
       ].map(csvEscape).join("\t"));
       lines.push([
         "VE","Ventes",ecrNum,date,"706000","Prestations de services","","",d.number,date,lib,
-        "0,00",fmtAmount(d.subtotal),"","",today,"",""
+        cr(d.subtotal),dr(d.subtotal),"","",today,"",""
       ].map(csvEscape).join("\t"));
-      if (d.tax_amount && d.tax_amount > 0) {
+      if (d.tax_amount && d.tax_amount !== 0) {
         lines.push([
           "VE","Ventes",ecrNum,date,"445710","TVA collectée","","",d.number,date,lib,
-          "0,00",fmtAmount(d.tax_amount),"","",today,"",""
+          cr(d.tax_amount),dr(d.tax_amount),"","",today,"",""
         ].map(csvEscape).join("\t"));
       }
       ecrNum++;
