@@ -335,6 +335,9 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
                       <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--success))', fontSize: 11 }} onClick={() => convertToInvoice(d)}>→ Facture</button>
                     </>
                   )}
+                  {d.type === 'facture' && canCreate && (
+                    <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--warning))', fontSize: 11 }} onClick={() => createCreditNote(d)} title="Émettre un avoir (annulation comptable)">↩ Avoir</button>
+                  )}
                 </div>
               </td>
             </tr>
