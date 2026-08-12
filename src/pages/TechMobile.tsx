@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
 import { toast } from '@/lib/toast';
 import Loader from '@/components/Loader';
+import SignaturePad from '@/components/SignaturePad';
 
 interface Intervention {
   id: string; title: string; description: string | null; status: string; priority: string | null;
@@ -49,6 +50,41 @@ const TechMobile: React.FC<{ user: AppUser; onOpenDesktop?: () => void }> = ({ u
   const [queued, setQueued] = useState<QueuedOp[]>(readQueue());
   const [reportOpen, setReportOpen] = useState(false);
   const [report, setReport] = useState({ constat: '', travaux: '', pieces: '', duree: '', recommandations: '' });
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [signerName, setSignerName] = useState('');
+  const [signature, setSignature] = useState<string | null>(null);
+
+  // Compression des photos en base64 (stockage hors-ligne dans le rapport)
+  const addPhotos = async (files: FileList | null) => {
+    if (!files) return;
+    const out: string[] = [];
+    for (const file of Array.from(files).slice(0, 4)) {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result));
+        fr.onerror = () => reject(new Error('lecture impossible'));
+        fr.readAsDataURL(file);
+      });
+      const compressed = await new Promise<string>((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const max = 1000;
+          const ratio = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * ratio);
+          c.height = Math.round(img.height * ratio);
+          const ctx = c.getContext('2d');
+          if (!ctx) { resolve(dataUrl); return; }
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.6));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+      out.push(compressed);
+    }
+    setPhotos(p => [...p, ...out].slice(0, 8));
+  };
 
   const load = async () => {
     setLoading(true);
@@ -144,13 +180,33 @@ const TechMobile: React.FC<{ user: AppUser; onOpenDesktop?: () => void }> = ({ u
   const submitReport = async () => {
     if (!selected) return;
     if (!report.constat.trim() || !report.travaux.trim()) { toast.error('Constat et travaux réalisés sont obligatoires'); return; }
+    if (!signature || !signerName.trim()) { toast.error('Signature et nom du client sont obligatoires'); return; }
+    const signedAt = new Date().toISOString();
     await applyPatch(selected, {
       status: 'terminee',
       completed_at: new Date().toISOString(),
-      rapport_json: { ...report, redige_par: `${user.first_name} ${user.last_name}`.trim(), redige_le: new Date().toISOString() },
+      rapport_json: {
+        ...report,
+        photos,
+        signature: { data: signature, signataire: signerName.trim(), signe_le: signedAt },
+        redige_par: `${user.first_name} ${user.last_name}`.trim(),
+        redige_le: signedAt,
+      },
     }, '✅ Intervention terminée et rapport enregistré');
+    if (navigator.onLine && user.company_id) {
+      await supabase.from('signatures').insert({
+        company_id: user.company_id,
+        signer_name: signerName.trim(),
+        signature_data: signature,
+        signed_at: signedAt,
+        user_agent: navigator.userAgent,
+      });
+    }
     setReportOpen(false);
     setReport({ constat: '', travaux: '', pieces: '', duree: '', recommandations: '' });
+    setPhotos([]);
+    setSignature(null);
+    setSignerName('');
   };
 
   const dStr = new Date(day).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -267,6 +323,32 @@ const TechMobile: React.FC<{ user: AppUser; onOpenDesktop?: () => void }> = ({ u
                     />
                   </label>
                 ))}
+                <div style={{ fontSize: 11, color: 'hsl(225 12% 70%)' }}>
+                  📷 Photos ({photos.length}/8)
+                  <input type="file" accept="image/*" capture="environment" multiple
+                    onChange={e => { addPhotos(e.target.files); e.target.value = ''; }}
+                    style={{ display: 'block', marginTop: 4, fontSize: 12 }} />
+                </div>
+                {photos.length > 0 && (
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {photos.map((p, i) => (
+                      <div key={i} style={{ position: 'relative' }}>
+                        <img src={p} alt={`Photo ${i + 1}`} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8 }} />
+                        <button onClick={() => setPhotos(list => list.filter((_, j) => j !== i))}
+                          style={{ position: 'absolute', top: -6, right: -6, width: 20, height: 20, borderRadius: 10, border: 'none', background: '#ef4444', color: 'white', fontSize: 11 }}>×</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <label style={{ fontSize: 11, color: 'hsl(225 12% 70%)' }}>
+                  Nom du client signataire *
+                  <input value={signerName} onChange={e => setSignerName(e.target.value)}
+                    style={{ width: '100%', marginTop: 4, background: 'hsl(225 30% 8%)', border: '1px solid hsl(225 25% 22%)', color: 'inherit', borderRadius: 8, padding: 8, fontSize: 13 }} />
+                </label>
+                <div style={{ fontSize: 11, color: 'hsl(225 12% 70%)' }}>✍️ Signature client *</div>
+                <div style={{ background: 'white', borderRadius: 8, overflow: 'hidden' }}>
+                  <SignaturePad onChange={setSignature} height={140} />
+                </div>
                 <button disabled={actionLoading} onClick={submitReport} style={{ padding: 14, background: '#10b981', border: 'none', color: 'white', borderRadius: 10, fontSize: 15, fontWeight: 700 }}>💾 Enregistrer et terminer</button>
               </div>
             )}
