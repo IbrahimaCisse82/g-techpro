@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
-import type { Tables } from '@/integrations/supabase/types';
+import type { Tables, TablesInsert } from '@/integrations/supabase/types';
 import { fC, fD } from '@/lib/formatters';
 import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
@@ -9,6 +9,9 @@ import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
 
 type CompanyRow = Tables<'companies'>;
+type ProfileRow = Tables<'profiles'>;
+type ClientRow = Tables<'clients'>;
+type CompanyInsert = TablesInsert<'companies'>;
 
 const PLANS = ['starter', 'pro', 'enterprise'];
 
@@ -18,8 +21,8 @@ const CompaniesPage: React.FC<{ user: AppUser }> = ({ user }) => {
   const [modal, setModal] = useState(false);
   const [editItem, setEditItem] = useState<CompanyRow | null>(null);
   const [detailItem, setDetailItem] = useState<CompanyRow | null>(null);
-  const [detailProfiles, setDetailProfiles] = useState<any[]>([]);
-  const [detailClients, setDetailClients] = useState<any[]>([]);
+  const [detailProfiles, setDetailProfiles] = useState<ProfileRow[]>([]);
+  const [detailClients, setDetailClients] = useState<ClientRow[]>([]);
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({ name: '', plan: 'starter', contact_email: '', contact_phone: '', licence_expires_at: '' });
 
@@ -52,7 +55,7 @@ const CompaniesPage: React.FC<{ user: AppUser }> = ({ user }) => {
 
   const save = async () => {
     if (!form.name) { toast.error('Le nom est requis'); return; }
-    const payload: any = { name: form.name, plan: form.plan, contact_email: form.contact_email || null, contact_phone: form.contact_phone || null, licence_expires_at: form.licence_expires_at || null };
+    const payload: CompanyInsert = { name: form.name, plan: form.plan, contact_email: form.contact_email || null, contact_phone: form.contact_phone || null, licence_expires_at: form.licence_expires_at || null };
     if (editItem) {
       const { error } = await supabase.from('companies').update(payload).eq('id', editItem.id);
       if (error) { toast.error('Erreur: ' + error.message); return; }
