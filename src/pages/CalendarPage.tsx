@@ -47,7 +47,7 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
     const techIds = new Set(roles?.map(r => r.user_id) || []);
     setTechs((profiles?.filter(p => techIds.has(p.user_id)) || []));
     setLoading(false);
-  }, [currentDate, user.role, user.user_id]);
+  }, [user.role, user.user_id]);
 
   useEffect(() => { load(); }, [load]);
 
