@@ -28,7 +28,7 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
       .eq('client_id', client.id)
       .order('created_at', { ascending: false });
     setPortalLinks(data || []);
-  };
+  }, [client.id]);
 
   const generatePortalLink = async () => {
     setPortalBusy(true);
