@@ -272,14 +272,14 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="form-group">
                 <label className="form-label">Type de service *</label>
-                <select className="form-select" value={form.service_type} onChange={e => setForm(p => ({ ...p, service_type: e.target.value }))}>
+                <select className="form-select" value={form.service_type} onChange={e => setForm(p => ({ ...p, service_type: e.target.value as Enums<'service_type'> }))}>
                   <option value="diagnostic">🔍 Diagnostic</option>
                   <option value="depannage">🔧 Dépannage / Intervention</option>
                 </select>
               </div>
               <div className="form-group">
                 <label className="form-label">Priorité</label>
-                <select className="form-select" value={form.priority} onChange={e => setForm(p => ({ ...p, priority: e.target.value }))}>
+                <select className="form-select" value={form.priority} onChange={e => setForm(p => ({ ...p, priority: e.target.value as Enums<'intervention_priority'> }))}>
                   {['normale', 'haute', 'urgente'].map(t => <option key={t}>{t}</option>)}
                 </select>
               </div>
