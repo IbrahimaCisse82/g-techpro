@@ -45,7 +45,7 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
     const { data: profiles } = await supabase.from('profiles').select('user_id, first_name, last_name');
     const { data: roles } = await supabase.from('user_roles').select('user_id').eq('role', 'technicien');
     const techIds = new Set(roles?.map(r => r.user_id) || []);
-    setTechs((profiles?.filter(p => techIds.has(p.user_id)) || []) as any[]);
+    setTechs((profiles?.filter(p => techIds.has(p.user_id)) || []));
     setLoading(false);
   };
 
@@ -87,7 +87,7 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
     if (!form.title || !form.client_id) { toast.error('Titre et client requis'); return; }
     if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
     const { error } = await supabase.from('interventions').insert({
-      title: form.title, type: form.type, priority: form.priority as any,
+      title: form.title, type: form.type, priority: form.priority as Tables<'interventions'>['priority'],
       client_id: form.client_id, assigned_to: form.assigned_to || null,
       description: form.description, scheduled_at: form.scheduled_at || null,
       company_id: user.company_id,
@@ -102,7 +102,7 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
     await supabase.from('interventions').update({ status: newStatus }).eq('id', item.id);
     toast.success('Statut mis à jour');
     load();
-    if (selected?.id === item.id) setSelected({ ...item, status: newStatus as any });
+    if (selected?.id === item.id) setSelected({ ...item, status: newStatus as Tables<'interventions'>['status'] });
   };
 
   // Drag & Drop handlers

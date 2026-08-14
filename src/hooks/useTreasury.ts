@@ -42,8 +42,8 @@ export const useTreasury = () => {
   const load = useCallback(async () => {
     setLoading(true);
     const [{ data: a }, { data: m }] = await Promise.all([
-      supabase.from('treasury_accounts' as any).select('*').order('created_at', { ascending: false }),
-      supabase.from('treasury_movements' as any).select('*').order('movement_date', { ascending: false }).limit(500),
+      supabase.from('treasury_accounts').select('*').order('created_at', { ascending: false }),
+      supabase.from('treasury_movements').select('*').order('movement_date', { ascending: false }).limit(500),
     ]);
     setAccounts((a as unknown as TreasuryAccount[]) || []);
     setMovements((m as unknown as TreasuryMovement[]) || []);

@@ -91,7 +91,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
             <input placeholder="Rechercher..." value={search} onChange={e => setSearch(e.target.value)}
               style={{ paddingLeft: 10, paddingRight: 10, height: 32, background: 'hsl(var(--surface2))', border: '1px solid hsl(var(--border2))', borderRadius: 7, color: 'hsl(var(--text))', fontFamily: "'Inter',sans-serif", fontSize: 13, outline: 'none', width: 180 }} />
           </div>
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as any)} className="form-select" style={{ height: 32, fontSize: 13, width: 'auto', minWidth: 110, padding: '0 8px' }}>
+          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} className="form-select" style={{ height: 32, fontSize: 13, width: 'auto', minWidth: 110, padding: '0 8px' }}>
             <option value="all">Tous</option>
             <option value="active">Actifs</option>
             <option value="inactive">Inactifs</option>
@@ -119,7 +119,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
             <td><StatusBadge status={c.is_active ? 'active' : 'suspended'} /></td>
             <td>
               <div style={{ display: 'flex', gap: 5 }}>
-                {canEdit && <button className="icon-btn" title="Modifier" onClick={e => { e.stopPropagation(); setEditClient(c); setForm({ raison_sociale: c.raison_sociale, email: c.email, phone: c.phone, city: c.city, category: c.category, postal_code: c.postal_code, address: (c as any).address || '' }); setModal(true); }}><Ico n="edit" size={13} /></button>}
+                {canEdit && <button className="icon-btn" title="Modifier" onClick={e => { e.stopPropagation(); setEditClient(c); setForm({ raison_sociale: c.raison_sociale, email: c.email, phone: c.phone, city: c.city, category: c.category, postal_code: c.postal_code, address: c.address || '' }); setModal(true); }}><Ico n="edit" size={13} /></button>}
                 {canEdit && <button className="icon-btn" title={c.is_active ? 'Désactiver' : 'Réactiver'} onClick={e => { e.stopPropagation(); toggleActive(c); }}><Ico n={c.is_active ? 'eyeOff' : 'eye'} size={13} /></button>}
                 {canEdit && <button className="icon-btn" title="Supprimer" onClick={e => { e.stopPropagation(); setConfirmDelete(c); }} style={{ color: 'hsl(var(--destructive))' }}><Ico n="trash" size={13} /></button>}
                 <button className="btn btn-ghost btn-sm" onClick={() => setSelectedClient(c)}>Voir →</button>

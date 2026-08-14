@@ -50,7 +50,7 @@ const ValidateDevisPage: React.FC = () => {
     setSubmitting(true);
     const newStatus = accept ? 'accepte' : 'refuse';
     const { error } = await supabase.from('documents').update({
-      payment_status: newStatus as any,
+      payment_status: newStatus as Tables<'documents'>['payment_status'],
       validated_at: new Date().toISOString(),
     }).eq('validation_token', token);
     if (error) { setStatus('error'); setSubmitting(false); return; }

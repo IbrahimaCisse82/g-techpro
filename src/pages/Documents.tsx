@@ -158,7 +158,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     const { error } = await supabase.from('documents').update({
       validation_token: token,
       validation_token_expires_at: expiresAt,
-    } as any).eq('id', doc.id);
+    }).eq('id', doc.id);
     if (error) { toast.error('Erreur: ' + error.message); return; }
     const link = `${window.location.origin}?token=${token}`;
     await navigator.clipboard.writeText(link);
@@ -311,7 +311,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
               <td>
                 <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                   <StatusBadge status={d.type} />
-                  {(['envoye','accepte','paye','refuse'] as const).includes(d.status as any) && (
+                  {(['envoye','accepte','paye','refuse'] as const).includes(d.status as 'envoye' | 'accepte' | 'paye' | 'refuse') && (
                     <span title="Document envoyé au client" style={{ fontSize: 11 }}>📧</span>
                   )}
                 </div>
