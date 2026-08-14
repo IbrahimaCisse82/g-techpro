@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
-import type { Tables } from '@/integrations/supabase/types';
+import type { Tables, Enums } from '@/integrations/supabase/types';
 import { fDT } from '@/lib/formatters';
 import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
@@ -29,8 +29,11 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
   const [assignModal, setAssignModal] = useState<InterventionRow | null>(null);
   const [assignTo, setAssignTo] = useState('');
   const [assignDate, setAssignDate] = useState('');
-  const [form, setForm] = useState({
-    title: '', service_type: 'diagnostic' as string, priority: 'normale' as string,
+  const [form, setForm] = useState<{
+    title: string; service_type: Enums<'service_type'>; priority: Enums<'intervention_priority'>;
+    client_id: string; description: string;
+  }>({
+    title: '', service_type: 'diagnostic', priority: 'normale',
     client_id: '', description: '',
   });
   const canManage = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
@@ -60,7 +63,7 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
   const demandes = items.filter(i => i.status === 'demande' || i.status === 'planifiee');
   const filtered = demandes.filter(i => {
     if (filter !== 'all' && i.status !== filter) return false;
-    if (serviceFilter !== 'all' && (i as any).service_type !== serviceFilter) return false;
+    if (serviceFilter !== 'all' && i.service_type !== serviceFilter) return false;
     return true;
   });
 
@@ -70,12 +73,12 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
     const { error } = await supabase.from('interventions').insert({
       title: form.title,
       type: form.service_type === 'diagnostic' ? 'Diagnostic' : 'Dépannage',
-      priority: form.priority as any,
+      priority: form.priority,
       client_id: form.client_id,
       description: form.description,
       company_id: user.company_id,
-      status: 'demande' as any,
-      service_type: form.service_type as any,
+      status: 'demande',
+      service_type: form.service_type,
     });
     if (error) { toast.error('Erreur: ' + error.message); return; }
     toast.success('Demande créée avec succès');
@@ -89,7 +92,7 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
     const { error } = await supabase.from('interventions').update({
       assigned_to: assignTo,
       scheduled_at: assignDate || null,
-      status: 'planifiee' as any,
+      status: 'planifiee',
     }).eq('id', assignModal.id);
     if (error) { toast.error('Erreur: ' + error.message); return; }
     toast.success('Demande assignée au technicien');
