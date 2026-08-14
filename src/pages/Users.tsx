@@ -43,7 +43,7 @@ const UsersPage: React.FC<{ user: AppUser }> = ({ user }) => {
       setCompanies(cos || []);
     }
     setLoading(false);
-  }, [user.role, user.company_id, isSuper]);
+  }, [isSuper]);
 
   useEffect(() => { load(); }, [load]);
 
