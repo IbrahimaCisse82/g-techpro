@@ -35,7 +35,7 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
   const [dragItem, setDragItem] = useState<InterventionRow | null>(null);
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     let query = supabase.from('interventions').select('*, clients(raison_sociale)').order('scheduled_at');
     if (user.role === 'technicien') query = query.eq('assigned_to', user.user_id);
     const { data } = await query;
@@ -47,9 +47,9 @@ const CalendarPage: React.FC<Props> = ({ user }) => {
     const techIds = new Set(roles?.map(r => r.user_id) || []);
     setTechs((profiles?.filter(p => techIds.has(p.user_id)) || []));
     setLoading(false);
-  };
+  }, [currentDate, user.role, user.user_id]);
 
-  useEffect(() => { load(); }, [currentDate, user.role, user.user_id]);
+  useEffect(() => { load(); }, [load]);
 
   const y = currentDate.getFullYear(), m = currentDate.getMonth();
   const today = new Date();

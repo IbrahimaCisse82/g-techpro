@@ -177,7 +177,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
       });
     setTechs(profiles || []);
     setLoading(false);
-  }, [user.role, user.user_id]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 

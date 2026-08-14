@@ -13,7 +13,7 @@ interface LogEntry {
   action: string;
   table_name: string;
   record_id: string | null;
-  details: Record<string, any>;
+  details: Record<string, unknown>;
   created_at: string;
 }
 

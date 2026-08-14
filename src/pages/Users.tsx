@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
 import type { Tables, Enums } from '@/integrations/supabase/types';
@@ -32,7 +32,7 @@ const UsersPage: React.FC<{ user: AppUser }> = ({ user }) => {
   const { plan, reload: reloadPlan, canCreateUser, usersNearLimit, usersLeft } = usePlan();
   const quotaBlocked = !isSuper && !canCreateUser;
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const { data: profiles } = await supabase.from('profiles').select('*, companies(name)').order('first_name');
     if (!profiles) { setLoading(false); return; }
     const { data: roles } = await supabase.from('user_roles').select('user_id, role');
@@ -43,9 +43,9 @@ const UsersPage: React.FC<{ user: AppUser }> = ({ user }) => {
       setCompanies(cos || []);
     }
     setLoading(false);
-  };
+  }, [user.role, user.company_id]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [load]);
 
   const changeRole = async () => {
     if (!editModal) return;
