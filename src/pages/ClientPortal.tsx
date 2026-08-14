@@ -26,7 +26,7 @@ interface PortalSession {
 }
 
 interface PortalDoc { id: string; number: string; type: string; status: string; total: number; issue_date: string; payment_status?: string }
-interface PortalIntervention { id: string; title: string; status: string; scheduled_at: string | null; description?: string | null }
+interface PortalIntervention { id: string; title: string; type?: string | null; status: string; scheduled_at: string | null; description?: string | null }
 interface PortalMessage { id: string; sender: string; subject: string | null; body: string; created_at: string }
 
 const ClientPortal: React.FC = () => {
