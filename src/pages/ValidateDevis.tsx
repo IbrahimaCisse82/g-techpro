@@ -25,7 +25,7 @@ const ValidateDevisPage: React.FC = () => {
         .eq('type', 'devis')
         .single();
       if (error || !data) { setStatus('error'); setLoading(false); return; }
-      const exp = (data as any).validation_token_expires_at;
+      const exp = data.validation_token_expires_at;
       if (exp && new Date(exp) < new Date()) {
         setStatus('error'); setLoading(false); return;
       }
@@ -64,7 +64,7 @@ const ValidateDevisPage: React.FC = () => {
       requested_by_email: client?.email || null,
     });
     await supabase.from('documents').update({
-      status: 'en_revision' as any,
+      status: 'en_revision',
       revision_comment: reviewComment.trim(),
     }).eq('validation_token', token);
     setReviewSent(true);

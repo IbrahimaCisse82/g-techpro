@@ -105,14 +105,14 @@ const FinancePage: React.FC<{ user: AppUser }> = ({ user }) => {
   });
 
   const markOverdue = async (doc: DocumentRow) => {
-    await supabase.from('documents').update({ payment_status: 'retard' as any }).eq('id', doc.id);
-    setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'retard' as any } : d));
+    await supabase.from('documents').update({ payment_status: 'retard' }).eq('id', doc.id);
+    setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'retard' } : d));
     toast.success('Marqué en retard');
   };
 
   const markPaid = async (doc: DocumentRow) => {
-    await supabase.from('documents').update({ payment_status: 'paye' as any }).eq('id', doc.id);
-    setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'paye' as any } : d));
+    await supabase.from('documents').update({ payment_status: 'paye' }).eq('id', doc.id);
+    setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'paye' } : d));
     toast.success('Marqué comme payé ✅');
   };
 
@@ -129,8 +129,8 @@ const FinancePage: React.FC<{ user: AppUser }> = ({ user }) => {
       });
       // Mark as overdue if still pending
       if (doc.payment_status === 'en_attente') {
-        await supabase.from('documents').update({ payment_status: 'retard' as any }).eq('id', doc.id);
-        setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'retard' as any } : d));
+        await supabase.from('documents').update({ payment_status: 'retard' }).eq('id', doc.id);
+        setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'retard' } : d));
       }
     }
     toast.success(`📧 Relance enregistrée pour ${doc.clients.raison_sociale}`);

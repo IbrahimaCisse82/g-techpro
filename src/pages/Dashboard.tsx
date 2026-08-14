@@ -116,8 +116,8 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
 
       // ── Business Flow Data ──
       const demandes = ints.filter(i => i.status === 'demande');
-      const diagInts = ints.filter(i => (i as any).service_type === 'diagnostic');
-      const depInts = ints.filter(i => (i as any).service_type === 'depannage');
+      const diagInts = ints.filter(i => i.service_type === 'diagnostic');
+      const depInts = ints.filter(i => i.service_type === 'depannage');
       const devis = docs.filter(d => d.type === 'devis');
       const factures = docs.filter(d => d.type === 'facture');
       const intIds = new Set(ints.map(i => i.id));
@@ -133,11 +133,11 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
 
       // Recent flow items (last 8 interventions with linked docs)
       const recentFlow = ints.slice(0, 8).map(i => {
-        const linkedDevis = devis.find(d => (d as any).intervention_id === i.id);
-        const linkedFacture = factures.find(d => (d as any).intervention_id === i.id);
+        const linkedDevis = devis.find(d => d.intervention_id === i.id);
+        const linkedFacture = factures.find(d => d.intervention_id === i.id);
         return {
           title: i.title,
-          service_type: (i as any).service_type || 'depannage',
+          service_type: i.service_type || 'depannage',
           status: i.status,
           client: i.clients?.raison_sociale || '—',
           hasDevis: !!linkedDevis,
@@ -148,8 +148,8 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
 
       setFlowData({
         demandes: demandes.length,
-        diagDemandes: demandes.filter(i => (i as any).service_type === 'diagnostic').length,
-        depDemandes: demandes.filter(i => (i as any).service_type === 'depannage').length,
+        diagDemandes: demandes.filter(i => i.service_type === 'diagnostic').length,
+        depDemandes: demandes.filter(i => i.service_type === 'depannage').length,
         diagEnCours: diagInts.filter(i => i.status === 'en_cours').length,
         depEnCours: depInts.filter(i => i.status === 'en_cours').length,
         diagTerminees: diagInts.filter(i => i.status === 'terminee').length,
