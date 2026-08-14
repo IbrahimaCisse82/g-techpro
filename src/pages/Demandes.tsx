@@ -144,8 +144,8 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
                 <td><div style={{ fontWeight: 700, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.title}</div></td>
                 <td style={{ color: 'hsl(var(--text2))', whiteSpace: 'nowrap' }}>{i.clients?.raison_sociale || '—'}</td>
                 <td>
-                  <span className={`badge ${(i as any).service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>
-                    {(i as any).service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}
+                  <span className={`badge ${i.service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>
+                    {i.service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}
                   </span>
                 </td>
                 <td><span className={`badge ${i.priority === 'urgente' ? 'b-red' : i.priority === 'haute' ? 'b-yellow' : 'b-gray'}`}>{i.priority}</span></td>
@@ -176,8 +176,8 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
                 <div className="modal-title">{detailModal.title}</div>
                 <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
                   <StatusBadge status={detailModal.status} />
-                  <span className={`badge ${(detailModal as any).service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>
-                    {(detailModal as any).service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}
+                  <span className={`badge ${detailModal.service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>
+                    {detailModal.service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}
                   </span>
                   <span className={`badge ${detailModal.priority === 'urgente' ? 'b-red' : detailModal.priority === 'haute' ? 'b-yellow' : 'b-gray'}`}>{detailModal.priority}</span>
                 </div>
@@ -197,9 +197,9 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
             {/* Workflow info */}
             <div style={{ background: 'rgba(99,102,241,.06)', border: '1px solid rgba(99,102,241,.12)', borderRadius: 10, padding: '12px 14px', marginBottom: 14 }}>
               <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.7px', color: 'hsl(var(--primary))', marginBottom: 8 }}>
-                Flux de travail — {(detailModal as any).service_type === 'diagnostic' ? 'Diagnostic' : 'Intervention'}
+                Flux de travail — {detailModal.service_type === 'diagnostic' ? 'Diagnostic' : 'Intervention'}
               </div>
-              {(detailModal as any).service_type === 'diagnostic' ? (
+              {detailModal.service_type === 'diagnostic' ? (
                 <div style={{ fontSize: 12, color: 'hsl(var(--text2))', lineHeight: 1.8 }}>
                   1. Demande du client ✓<br/>
                   2. Assignation au technicien {detailModal.status !== 'demande' ? '✓' : '← Étape actuelle'}<br/>
