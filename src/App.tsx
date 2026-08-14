@@ -47,6 +47,9 @@ type PageId = 'dashboard' | 'companies' | 'backoffice' | 'clients' | 'demandes' 
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
+type NotificationRow = Tables<'notifications'>;
+interface SearchResult { icon: string; label: string; sub?: string | null; type: string; page: PageId }
+
 const AppContent: React.FC = () => {
   const { user, loading, signOut } = useAuth();
   const isMobile = useIsMobile();
