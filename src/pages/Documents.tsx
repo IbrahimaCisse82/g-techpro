@@ -114,7 +114,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const deleteDoc = async (doc: DocumentRow) => {
     if (!confirm(`Archiver le document ${doc.number} ? (suppression logique — conservé pour audit légal)`)) return;
     const { error } = await supabase.from('documents')
-      .update({ deleted_at: new Date().toISOString() } as any)
+      .update({ deleted_at: new Date().toISOString() })
       .eq('id', doc.id);
     if (error) { toast.error('Erreur: ' + error.message); return; }
     toast.success('Document archivé');
@@ -132,12 +132,12 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     if (numErr || !numData) { toast.error('Erreur numérotation: ' + (numErr?.message || '')); return; }
     const facNum = numData as string;
     const { data: newDoc, error } = await supabase.from('documents').insert({
-      company_id: user.company_id, number: facNum, type: 'facture' as any,
+      company_id: user.company_id, number: facNum, type: 'facture',
       client_id: doc.client_id, subtotal: doc.subtotal, tax_rate: doc.tax_rate,
       tax_amount: doc.tax_amount, total: doc.total, discount_amount: doc.discount_amount,
       notes: `Converti depuis ${doc.number}. ${doc.notes || ''}`,
       issue_date: new Date().toISOString().slice(0, 10),
-      intervention_id: (doc as any).intervention_id || null,
+      intervention_id: doc.intervention_id || null,
     }).select().single();
     if (error || !newDoc) { toast.error('Erreur: ' + (error?.message || '')); return; }
 
@@ -146,7 +146,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
       await supabase.from('line_items').insert(lines.map(l => ({ document_id: newDoc.id, description: l.description, quantity: l.quantity, unit: l.unit, unit_price: l.unit_price })));
     }
     // Mark devis as accepted
-    await supabase.from('documents').update({ payment_status: 'accepte' as any }).eq('id', doc.id);
+    await supabase.from('documents').update({ payment_status: 'accepte' }).eq('id', doc.id);
     toast.success(`Facture ${facNum} créée depuis le devis`);
     setDetailDoc(null);
     load();
@@ -253,7 +253,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     setEmailSending(true);
 
     // Update document status to 'envoye'
-    await supabase.from('documents').update({ status: 'envoye' as any }).eq('id', emailModal.id);
+    await supabase.from('documents').update({ status: 'envoye' }).eq('id', emailModal.id);
 
     // Log notification
     if (user.company_id) {
