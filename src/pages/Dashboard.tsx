@@ -41,12 +41,15 @@ const COLORS = {
 const PIE_COLORS = [COLORS.primary, COLORS.success, COLORS.warning, COLORS.destructive, COLORS.accent];
 const MONTH_NAMES = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+interface TooltipEntry { name?: string | number; value?: string | number; color?: string }
+interface TooltipProps { active?: boolean; payload?: TooltipEntry[]; label?: string | number }
+
+const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
   if (!active || !payload?.length) return null;
   return (
     <div style={{ background: 'hsl(225 25% 8%)', border: '1px solid hsl(225 25% 17%)', borderRadius: 10, padding: '8px 12px', fontSize: 12 }}>
       <div style={{ fontWeight: 700, marginBottom: 4, color: 'hsl(222 71% 93%)' }}>{label}</div>
-      {payload.map((p: any, i: number) => (
+      {payload.map((p, i) => (
         <div key={i} style={{ color: p.color, display: 'flex', gap: 8, justifyContent: 'space-between' }}>
           <span>{p.name}</span>
           <strong>{typeof p.value === 'number' && p.value > 1000 ? fC(p.value) : p.value}</strong>

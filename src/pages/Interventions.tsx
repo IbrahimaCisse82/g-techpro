@@ -210,9 +210,9 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
     };
     await supabase.from('interventions').update({ 
       status: 'terminee' as const, 
-      rapport_json: rapportData as unknown as Record<string, unknown> as any
+      rapport_json: rapportData as unknown as Tables<'interventions'>['rapport_json']
     }).eq('id', rapportModal.id);
-    setItems(p => p.map(i => i.id === rapportModal.id ? { ...i, status: 'terminee' as const, rapport_json: rapportData as any } : i));
+    setItems(p => p.map(i => i.id === rapportModal.id ? { ...i, status: 'terminee' as const, rapport_json: rapportData as unknown as Tables<'interventions'>['rapport_json'] } : i));
     setRapportModal(null);
     toast.success('✅ Intervention clôturée avec succès !');
   };
@@ -231,7 +231,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
       client_id: form.client_id, assigned_to: form.assigned_to || null,
       description: form.description, scheduled_at: form.scheduled_at || null,
       company_id: user.company_id,
-      service_type: form.service_type as any,
+      service_type: form.service_type as Tables<'interventions'>['service_type'],
     });
     if (error) { toast.error('Erreur: ' + error.message); return; }
     toast.success('Intervention planifiée'); setModal(false);
