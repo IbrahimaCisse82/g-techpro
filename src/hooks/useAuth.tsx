@@ -68,7 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         is_active: profile.is_active,
         two_fa_enabled: profile.two_fa_enabled,
         last_login_at: profile.last_login_at,
-        company_name: (profile as any).companies?.name || null,
+        company_name: (profile as { companies?: { name?: string } | null }).companies?.name || null,
       };
     } catch (err) {
       console.error('Error fetching profile:', err);

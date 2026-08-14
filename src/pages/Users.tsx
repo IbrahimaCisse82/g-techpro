@@ -37,7 +37,7 @@ const UsersPage: React.FC<{ user: AppUser }> = ({ user }) => {
     if (!profiles) { setLoading(false); return; }
     const { data: roles } = await supabase.from('user_roles').select('user_id, role');
     const roleMap = new Map(roles?.map(r => [r.user_id, r.role]) || []);
-    setItems(profiles.map(p => ({ ...p, role: roleMap.get(p.user_id) || 'technicien', company_name: (p as any).companies?.name || '—' })));
+    setItems(profiles.map(p => ({ ...p, role: roleMap.get(p.user_id) || 'technicien', company_name: (p as { companies?: { name?: string } | null }).companies?.name || '—' })));
     if (isSuper) {
       const { data: cos } = await supabase.from('companies').select('id, name').order('name');
       setCompanies(cos || []);
