@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
-import type { Tables } from '@/integrations/supabase/types';
+import type { Tables, Enums } from '@/integrations/supabase/types';
 import { fDT } from '@/lib/formatters';
 import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
@@ -29,8 +29,11 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
   const [assignModal, setAssignModal] = useState<InterventionRow | null>(null);
   const [assignTo, setAssignTo] = useState('');
   const [assignDate, setAssignDate] = useState('');
-  const [form, setForm] = useState({
-    title: '', service_type: 'diagnostic' as string, priority: 'normale' as string,
+  const [form, setForm] = useState<{
+    title: string; service_type: Enums<'service_type'>; priority: Enums<'intervention_priority'>;
+    client_id: string; description: string;
+  }>({
+    title: '', service_type: 'diagnostic', priority: 'normale',
     client_id: '', description: '',
   });
   const canManage = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
@@ -60,7 +63,7 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
   const demandes = items.filter(i => i.status === 'demande' || i.status === 'planifiee');
   const filtered = demandes.filter(i => {
     if (filter !== 'all' && i.status !== filter) return false;
-    if (serviceFilter !== 'all' && (i as any).service_type !== serviceFilter) return false;
+    if (serviceFilter !== 'all' && i.service_type !== serviceFilter) return false;
     return true;
   });
 
@@ -70,12 +73,12 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
     const { error } = await supabase.from('interventions').insert({
       title: form.title,
       type: form.service_type === 'diagnostic' ? 'Diagnostic' : 'Dépannage',
-      priority: form.priority as any,
+      priority: form.priority,
       client_id: form.client_id,
       description: form.description,
       company_id: user.company_id,
-      status: 'demande' as any,
-      service_type: form.service_type as any,
+      status: 'demande',
+      service_type: form.service_type,
     });
     if (error) { toast.error('Erreur: ' + error.message); return; }
     toast.success('Demande créée avec succès');
@@ -89,7 +92,7 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
     const { error } = await supabase.from('interventions').update({
       assigned_to: assignTo,
       scheduled_at: assignDate || null,
-      status: 'planifiee' as any,
+      status: 'planifiee',
     }).eq('id', assignModal.id);
     if (error) { toast.error('Erreur: ' + error.message); return; }
     toast.success('Demande assignée au technicien');
@@ -141,8 +144,8 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
                 <td><div style={{ fontWeight: 700, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.title}</div></td>
                 <td style={{ color: 'hsl(var(--text2))', whiteSpace: 'nowrap' }}>{i.clients?.raison_sociale || '—'}</td>
                 <td>
-                  <span className={`badge ${(i as any).service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>
-                    {(i as any).service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}
+                  <span className={`badge ${i.service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>
+                    {i.service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}
                   </span>
                 </td>
                 <td><span className={`badge ${i.priority === 'urgente' ? 'b-red' : i.priority === 'haute' ? 'b-yellow' : 'b-gray'}`}>{i.priority}</span></td>
@@ -173,8 +176,8 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
                 <div className="modal-title">{detailModal.title}</div>
                 <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
                   <StatusBadge status={detailModal.status} />
-                  <span className={`badge ${(detailModal as any).service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>
-                    {(detailModal as any).service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}
+                  <span className={`badge ${detailModal.service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>
+                    {detailModal.service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}
                   </span>
                   <span className={`badge ${detailModal.priority === 'urgente' ? 'b-red' : detailModal.priority === 'haute' ? 'b-yellow' : 'b-gray'}`}>{detailModal.priority}</span>
                 </div>
@@ -194,9 +197,9 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
             {/* Workflow info */}
             <div style={{ background: 'rgba(99,102,241,.06)', border: '1px solid rgba(99,102,241,.12)', borderRadius: 10, padding: '12px 14px', marginBottom: 14 }}>
               <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.7px', color: 'hsl(var(--primary))', marginBottom: 8 }}>
-                Flux de travail — {(detailModal as any).service_type === 'diagnostic' ? 'Diagnostic' : 'Intervention'}
+                Flux de travail — {detailModal.service_type === 'diagnostic' ? 'Diagnostic' : 'Intervention'}
               </div>
-              {(detailModal as any).service_type === 'diagnostic' ? (
+              {detailModal.service_type === 'diagnostic' ? (
                 <div style={{ fontSize: 12, color: 'hsl(var(--text2))', lineHeight: 1.8 }}>
                   1. Demande du client ✓<br/>
                   2. Assignation au technicien {detailModal.status !== 'demande' ? '✓' : '← Étape actuelle'}<br/>
@@ -269,14 +272,14 @@ const DemandesPage: React.FC<Props> = ({ user }) => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="form-group">
                 <label className="form-label">Type de service *</label>
-                <select className="form-select" value={form.service_type} onChange={e => setForm(p => ({ ...p, service_type: e.target.value }))}>
+                <select className="form-select" value={form.service_type} onChange={e => setForm(p => ({ ...p, service_type: e.target.value as Enums<'service_type'> }))}>
                   <option value="diagnostic">🔍 Diagnostic</option>
                   <option value="depannage">🔧 Dépannage / Intervention</option>
                 </select>
               </div>
               <div className="form-group">
                 <label className="form-label">Priorité</label>
-                <select className="form-select" value={form.priority} onChange={e => setForm(p => ({ ...p, priority: e.target.value }))}>
+                <select className="form-select" value={form.priority} onChange={e => setForm(p => ({ ...p, priority: e.target.value as Enums<'intervention_priority'> }))}>
                   {['normale', 'haute', 'urgente'].map(t => <option key={t}>{t}</option>)}
                 </select>
               </div>

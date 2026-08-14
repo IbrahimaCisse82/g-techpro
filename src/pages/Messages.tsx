@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
 import type { Tables } from '@/integrations/supabase/types';
@@ -26,7 +26,7 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const msgEndRef = useRef<HTMLDivElement>(null);
 
-  const loadConvs = async () => {
+  const loadConvs = useCallback(async () => {
     const { data } = await supabase.from('conversations').select('*').order('created_at', { ascending: false });
     const conversations = (data || []) as ConversationRow[];
     setConvs(conversations);
@@ -35,9 +35,9 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
       const { data: msgs } = await supabase.from('messages').select('content').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1);
       if (msgs?.[0]) setLastMsgs(p => ({ ...p, [c.id]: msgs[0].content.slice(0, 42) }));
     });
-  };
+  }, [sel]);
 
-  useEffect(() => { loadConvs(); }, []);
+  useEffect(() => { loadConvs(); }, [loadConvs]);
 
   useEffect(() => {
     const channel = supabase
@@ -56,7 +56,7 @@ const MessagesPage: React.FC<{ user: AppUser }> = ({ user }) => {
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [sel]);
+  }, [sel, ME]);
 
   useEffect(() => {
     if (!sel) return;

@@ -41,12 +41,15 @@ const COLORS = {
 const PIE_COLORS = [COLORS.primary, COLORS.success, COLORS.warning, COLORS.destructive, COLORS.accent];
 const MONTH_NAMES = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+interface TooltipEntry { name?: string | number; value?: string | number; color?: string }
+interface TooltipProps { active?: boolean; payload?: TooltipEntry[]; label?: string | number }
+
+const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
   if (!active || !payload?.length) return null;
   return (
     <div style={{ background: 'hsl(225 25% 8%)', border: '1px solid hsl(225 25% 17%)', borderRadius: 10, padding: '8px 12px', fontSize: 12 }}>
       <div style={{ fontWeight: 700, marginBottom: 4, color: 'hsl(222 71% 93%)' }}>{label}</div>
-      {payload.map((p: any, i: number) => (
+      {payload.map((p, i) => (
         <div key={i} style={{ color: p.color, display: 'flex', gap: 8, justifyContent: 'space-between' }}>
           <span>{p.name}</span>
           <strong>{typeof p.value === 'number' && p.value > 1000 ? fC(p.value) : p.value}</strong>
@@ -116,8 +119,8 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
 
       // ── Business Flow Data ──
       const demandes = ints.filter(i => i.status === 'demande');
-      const diagInts = ints.filter(i => (i as any).service_type === 'diagnostic');
-      const depInts = ints.filter(i => (i as any).service_type === 'depannage');
+      const diagInts = ints.filter(i => i.service_type === 'diagnostic');
+      const depInts = ints.filter(i => i.service_type === 'depannage');
       const devis = docs.filter(d => d.type === 'devis');
       const factures = docs.filter(d => d.type === 'facture');
       const intIds = new Set(ints.map(i => i.id));
@@ -133,11 +136,11 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
 
       // Recent flow items (last 8 interventions with linked docs)
       const recentFlow = ints.slice(0, 8).map(i => {
-        const linkedDevis = devis.find(d => (d as any).intervention_id === i.id);
-        const linkedFacture = factures.find(d => (d as any).intervention_id === i.id);
+        const linkedDevis = devis.find(d => d.intervention_id === i.id);
+        const linkedFacture = factures.find(d => d.intervention_id === i.id);
         return {
           title: i.title,
-          service_type: (i as any).service_type || 'depannage',
+          service_type: i.service_type || 'depannage',
           status: i.status,
           client: i.clients?.raison_sociale || '—',
           hasDevis: !!linkedDevis,
@@ -148,8 +151,8 @@ const Dashboard: React.FC<DashboardProps> = ({ user }) => {
 
       setFlowData({
         demandes: demandes.length,
-        diagDemandes: demandes.filter(i => (i as any).service_type === 'diagnostic').length,
-        depDemandes: demandes.filter(i => (i as any).service_type === 'depannage').length,
+        diagDemandes: demandes.filter(i => i.service_type === 'diagnostic').length,
+        depDemandes: demandes.filter(i => i.service_type === 'depannage').length,
         diagEnCours: diagInts.filter(i => i.status === 'en_cours').length,
         depEnCours: depInts.filter(i => i.status === 'en_cours').length,
         diagTerminees: diagInts.filter(i => i.status === 'terminee').length,

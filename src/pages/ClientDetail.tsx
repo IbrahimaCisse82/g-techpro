@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
 import type { Tables } from '@/integrations/supabase/types';
@@ -21,14 +21,14 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
   const [portalBusy, setPortalBusy] = useState(false);
   const [portalLinks, setPortalLinks] = useState<PortalAccessRow[]>([]);
 
-  const loadPortalLinks = async () => {
+  const loadPortalLinks = useCallback(async () => {
     const { data } = await supabase
       .from('client_portal_access')
       .select('*')
       .eq('client_id', client.id)
       .order('created_at', { ascending: false });
     setPortalLinks(data || []);
-  };
+  }, [client.id]);
 
   const generatePortalLink = async () => {
     setPortalBusy(true);
@@ -60,7 +60,7 @@ const ClientDetailPage: React.FC<Props> = ({ client, user, onBack }) => {
     supabase.from('interventions').select('*').eq('client_id', client.id).order('scheduled_at', { ascending: false }).then(({ data }) => setInterventions(data || []));
     supabase.from('documents').select('*').eq('client_id', client.id).order('issue_date', { ascending: false }).then(({ data }) => setDocuments(data || []));
     loadPortalLinks();
-  }, [client.id]);
+  }, [client.id, loadPortalLinks]);
 
   const revokeLink = async (id: string) => {
     if (!confirm('Révoquer ce lien ? Le client ne pourra plus y accéder.')) return;

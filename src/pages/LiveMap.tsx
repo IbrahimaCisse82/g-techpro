@@ -35,7 +35,7 @@ const LiveMapPage: React.FC<Props> = ({ user }) => {
 
   const load = useCallback(async () => {
     const [l, p] = await Promise.all([
-      supabase.from('technician_locations' as any).select('*'),
+      supabase.from('technician_locations').select('*'),
       supabase.from('profiles').select('user_id, first_name, last_name'),
     ]);
     setLocs((l.data as unknown as TechLocation[]) || []);
@@ -62,7 +62,7 @@ const LiveMapPage: React.FC<Props> = ({ user }) => {
     toast.success('📍 Partage de position activé');
     watchIdRef.current = navigator.geolocation.watchPosition(
       async (pos) => {
-        await supabase.from('technician_locations' as any).upsert({
+        await supabase.from('technician_locations').upsert({
           user_id: user.user_id, company_id: user.company_id,
           latitude: pos.coords.latitude, longitude: pos.coords.longitude,
           accuracy: pos.coords.accuracy, is_sharing: true, updated_at: new Date().toISOString(),
@@ -77,7 +77,7 @@ const LiveMapPage: React.FC<Props> = ({ user }) => {
     if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
     watchIdRef.current = null;
     setSharing(false);
-    await supabase.from('technician_locations' as any).delete().eq('user_id', user.user_id);
+    await supabase.from('technician_locations').delete().eq('user_id', user.user_id);
     toast.info('Partage arrêté');
     load();
   }, [user.user_id, load]);

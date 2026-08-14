@@ -34,7 +34,7 @@ const ContractsPage: React.FC<Props> = ({ user }) => {
 
   const load = useCallback(async () => {
     const [c, cl, t] = await Promise.all([
-      supabase.from('contracts' as any).select('*, clients(raison_sociale)').order('next_due_date'),
+      supabase.from('contracts').select('*, clients(raison_sociale)').order('next_due_date'),
       supabase.from('clients').select('id, raison_sociale').eq('is_active', true),
       supabase.from('profiles').select('user_id, first_name, last_name'),
     ]);
@@ -50,12 +50,12 @@ const ContractsPage: React.FC<Props> = ({ user }) => {
     if (!form.title || !form.client_id) { toast.error('Titre et client requis'); return; }
     const payload = { ...form, end_date: form.end_date || null, default_assigned_to: form.default_assigned_to || null };
     if (editItem) {
-      const { error } = await supabase.from('contracts' as any).update(payload).eq('id', editItem.id);
+      const { error } = await supabase.from('contracts').update(payload).eq('id', editItem.id);
       if (error) { toast.error(error.message); return; }
       toast.success('Contrat mis à jour');
     } else {
       if (!user.company_id) { toast.error('Aucune entreprise'); return; }
-      const { error } = await supabase.from('contracts' as any).insert({ ...payload, company_id: user.company_id });
+      const { error } = await supabase.from('contracts').insert({ ...payload, company_id: user.company_id });
       if (error) { toast.error(error.message); return; }
       toast.success('Contrat créé');
     }
@@ -65,7 +65,7 @@ const ContractsPage: React.FC<Props> = ({ user }) => {
   };
 
   const generateNow = async (c: Contract) => {
-    const { data, error } = await supabase.rpc('generate_contract_intervention' as any, { _contract_id: c.id });
+    const { data, error } = await supabase.rpc('generate_contract_intervention', { _contract_id: c.id });
     if (error) { toast.error(error.message); return; }
     if (data) toast.success('Intervention générée ✅'); else toast.info('Contrat inactif');
     load();
@@ -73,14 +73,14 @@ const ContractsPage: React.FC<Props> = ({ user }) => {
 
   const toggleStatus = async (c: Contract) => {
     const newStatus = c.status === 'actif' ? 'suspendu' : 'actif';
-    await supabase.from('contracts' as any).update({ status: newStatus }).eq('id', c.id);
+    await supabase.from('contracts').update({ status: newStatus }).eq('id', c.id);
     toast.success('Statut mis à jour');
     load();
   };
 
   const remove = async (c: Contract) => {
     if (!confirm(`Supprimer le contrat "${c.title}" ?`)) return;
-    await supabase.from('contracts' as any).delete().eq('id', c.id);
+    await supabase.from('contracts').delete().eq('id', c.id);
     toast.success('Contrat supprimé');
     load();
   };

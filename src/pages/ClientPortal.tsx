@@ -25,17 +25,21 @@ interface PortalSession {
   email: string;
 }
 
+interface PortalDoc { id: string; number: string; type: string; status: string; total: number; issue_date: string; payment_status?: string }
+interface PortalIntervention { id: string; title: string; type?: string | null; status: string; scheduled_at: string | null; description?: string | null }
+interface PortalMessage { id: string; sender: string; subject: string | null; body: string; created_at: string }
+
 const ClientPortal: React.FC = () => {
   const [token, setToken] = useState<string>("");
   const [session, setSession] = useState<PortalSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"home" | "documents" | "interventions" | "messages" | "request">("home");
-  const [docs, setDocs] = useState<any[]>([]);
-  const [ints, setInts] = useState<any[]>([]);
-  const [messages, setMessages] = useState<any[]>([]);
+  const [docs, setDocs] = useState<PortalDoc[]>([]);
+  const [ints, setInts] = useState<PortalIntervention[]>([]);
+  const [messages, setMessages] = useState<PortalMessage[]>([]);
   const [newMsg, setNewMsg] = useState({ subject: "", body: "" });
   const [newReq, setNewReq] = useState({ title: "", description: "", priority: "normale" });
-  const [signDoc, setSignDoc] = useState<any>(null);
+  const [signDoc, setSignDoc] = useState<PortalDoc | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
 
   useEffect(() => {

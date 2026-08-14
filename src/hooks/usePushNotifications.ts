@@ -41,8 +41,8 @@ export function usePushNotifications(userId: string | null, companyId: string | 
           user_id: userId,
           company_id: companyId,
           endpoint: sub.endpoint,
-          keys_p256dh: (json.keys as any)?.p256dh || bufToB64(sub.getKey("p256dh")),
-          keys_auth: (json.keys as any)?.auth || bufToB64(sub.getKey("auth")),
+          keys_p256dh: (json.keys as { p256dh?: string; auth?: string } | undefined)?.p256dh || bufToB64(sub.getKey("p256dh")),
+          keys_auth: (json.keys as { p256dh?: string; auth?: string } | undefined)?.auth || bufToB64(sub.getKey("auth")),
           user_agent: navigator.userAgent,
         },
         { onConflict: "endpoint" }

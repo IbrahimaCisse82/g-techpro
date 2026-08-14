@@ -15,12 +15,15 @@ const COLORS = { primary: 'hsl(220 90% 64%)', success: 'hsl(158 84% 35%)', warni
 const PIE_COLORS = [COLORS.success, COLORS.warning, COLORS.destructive, COLORS.info];
 const MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+interface TooltipEntry { name?: string | number; value?: string | number; color?: string }
+interface TooltipProps { active?: boolean; payload?: TooltipEntry[]; label?: string | number }
+
+const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
   if (!active || !payload?.length) return null;
   return (
     <div style={{ background: 'hsl(225 25% 8%)', border: '1px solid hsl(225 25% 17%)', borderRadius: 10, padding: '8px 12px', fontSize: 12 }}>
       <div style={{ fontWeight: 700, marginBottom: 4, color: 'hsl(222 71% 93%)' }}>{label}</div>
-      {payload.map((p: any, i: number) => (
+      {payload.map((p, i) => (
         <div key={i} style={{ color: p.color, display: 'flex', gap: 8, justifyContent: 'space-between' }}>
           <span>{p.name}</span><strong>{typeof p.value === 'number' && p.value > 1000 ? fC(p.value) : p.value}</strong>
         </div>
@@ -105,14 +108,14 @@ const FinancePage: React.FC<{ user: AppUser }> = ({ user }) => {
   });
 
   const markOverdue = async (doc: DocumentRow) => {
-    await supabase.from('documents').update({ payment_status: 'retard' as any }).eq('id', doc.id);
-    setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'retard' as any } : d));
+    await supabase.from('documents').update({ payment_status: 'retard' }).eq('id', doc.id);
+    setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'retard' } : d));
     toast.success('Marqué en retard');
   };
 
   const markPaid = async (doc: DocumentRow) => {
-    await supabase.from('documents').update({ payment_status: 'paye' as any }).eq('id', doc.id);
-    setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'paye' as any } : d));
+    await supabase.from('documents').update({ payment_status: 'paye' }).eq('id', doc.id);
+    setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'paye' } : d));
     toast.success('Marqué comme payé ✅');
   };
 
@@ -129,8 +132,8 @@ const FinancePage: React.FC<{ user: AppUser }> = ({ user }) => {
       });
       // Mark as overdue if still pending
       if (doc.payment_status === 'en_attente') {
-        await supabase.from('documents').update({ payment_status: 'retard' as any }).eq('id', doc.id);
-        setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'retard' as any } : d));
+        await supabase.from('documents').update({ payment_status: 'retard' }).eq('id', doc.id);
+        setDocs(p => p.map(d => d.id === doc.id ? { ...d, payment_status: 'retard' } : d));
       }
     }
     toast.success(`📧 Relance enregistrée pour ${doc.clients.raison_sociale}`);

@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Tables } from '@/integrations/supabase/types';
 import { fC, fD } from '@/lib/formatters';
 import Loader from '@/components/Loader';
 
+type DocRow = Tables<'documents'> & { clients?: ClientInfo | null };
+type LineRow = Tables<'line_items'>;
+interface ClientInfo { raison_sociale: string; email: string | null; phone: string | null; city: string | null }
+
 const ValidateDevisPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
-  const [doc, setDoc] = useState<any>(null);
-  const [lines, setLines] = useState<any[]>([]);
-  const [client, setClient] = useState<any>(null);
+  const [doc, setDoc] = useState<DocRow | null>(null);
+  const [lines, setLines] = useState<LineRow[]>([]);
+  const [client, setClient] = useState<ClientInfo | null>(null);
   const [status, setStatus] = useState<'pending' | 'accepted' | 'refused' | 'already' | 'error'>('pending');
   const [submitting, setSubmitting] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -25,7 +30,7 @@ const ValidateDevisPage: React.FC = () => {
         .eq('type', 'devis')
         .single();
       if (error || !data) { setStatus('error'); setLoading(false); return; }
-      const exp = (data as any).validation_token_expires_at;
+      const exp = data.validation_token_expires_at;
       if (exp && new Date(exp) < new Date()) {
         setStatus('error'); setLoading(false); return;
       }
@@ -45,7 +50,7 @@ const ValidateDevisPage: React.FC = () => {
     setSubmitting(true);
     const newStatus = accept ? 'accepte' : 'refuse';
     const { error } = await supabase.from('documents').update({
-      payment_status: newStatus as any,
+      payment_status: newStatus as Tables<'documents'>['payment_status'],
       validated_at: new Date().toISOString(),
     }).eq('validation_token', token);
     if (error) { setStatus('error'); setSubmitting(false); return; }
@@ -64,7 +69,7 @@ const ValidateDevisPage: React.FC = () => {
       requested_by_email: client?.email || null,
     });
     await supabase.from('documents').update({
-      status: 'en_revision' as any,
+      status: 'en_revision',
       revision_comment: reviewComment.trim(),
     }).eq('validation_token', token);
     setReviewSent(true);
@@ -199,8 +204,8 @@ const ValidateDevisPage: React.FC = () => {
             disabled={submitting}
             onClick={() => handleValidation(false)}
             style={{ padding: '12px 32px', fontSize: 14, fontWeight: 700, borderRadius: 10, border: '2px solid #ef4444', background: '#fff', color: '#ef4444', cursor: 'pointer', transition: 'all .2s' }}
-            onMouseEnter={e => { (e.target as any).style.background = '#fef2f2'; }}
-            onMouseLeave={e => { (e.target as any).style.background = '#fff'; }}
+            onMouseEnter={e => { (e.target as HTMLElement).style.background = '#fef2f2'; }}
+            onMouseLeave={e => { (e.target as HTMLElement).style.background = '#fff'; }}
           >
             ❌ Refuser le devis
           </button>
@@ -215,8 +220,8 @@ const ValidateDevisPage: React.FC = () => {
             disabled={submitting}
             onClick={() => handleValidation(true)}
             style={{ padding: '12px 32px', fontSize: 14, fontWeight: 700, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #059669, #10b981)', color: '#fff', cursor: 'pointer', boxShadow: '0 4px 14px rgba(5,150,105,.25)', transition: 'all .2s' }}
-            onMouseEnter={e => { (e.target as any).style.transform = 'translateY(-1px)'; }}
-            onMouseLeave={e => { (e.target as any).style.transform = 'translateY(0)'; }}
+            onMouseEnter={e => { (e.target as HTMLElement).style.transform = 'translateY(-1px)'; }}
+            onMouseLeave={e => { (e.target as HTMLElement).style.transform = 'translateY(0)'; }}
           >
             ✅ Accepter le devis
           </button>

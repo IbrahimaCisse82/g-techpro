@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Tables } from '@/integrations/supabase/types';
 import { AuthProvider, useAuth, type AppUser } from '@/hooks/useAuth';
 import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
@@ -46,6 +47,9 @@ type PageId = 'dashboard' | 'companies' | 'backoffice' | 'clients' | 'demandes' 
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
+type NotificationRow = Tables<'notifications'>;
+interface SearchResult { icon: string; label: string; sub?: string | null; type: string; page: PageId }
+
 const AppContent: React.FC = () => {
   const { user, loading, signOut } = useAuth();
   const isMobile = useIsMobile();
@@ -55,11 +59,11 @@ const AppContent: React.FC = () => {
   const [page, setPage] = useState<PageId>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<NotificationRow[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [searchQ, setSearchQ] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [showLogin, setShowLogin] = useState(false);
@@ -118,7 +122,7 @@ const AppContent: React.FC = () => {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'notifications' },
         (payload) => {
-          const newNotif = payload.new as any;
+          const newNotif = payload.new as NotificationRow;
           setNotifications(prev => [newNotif, ...prev].slice(0, 30));
           setUnreadCount(prev => prev + 1);
           toast.info(newNotif.title || 'Nouvelle notification');
@@ -133,7 +137,7 @@ const AppContent: React.FC = () => {
     if (!searchQ.trim() || !user) { setSearchResults([]); setSearchOpen(false); return; }
     const q = searchQ.toLowerCase();
     const doSearch = async () => {
-      const results: any[] = [];
+      const results: SearchResult[] = [];
       const { data: clients } = await supabase
         .from('clients')
         .select('id, raison_sociale, city')
@@ -145,7 +149,7 @@ const AppContent: React.FC = () => {
         .select('id, title, clients(raison_sociale)')
         .ilike('title', `%${q}%`)
         .limit(2);
-      ints?.forEach(i => results.push({ icon: '🔧', label: i.title, sub: (i as any).clients?.raison_sociale, type: 'Intervention', page: 'interventions' }));
+      ints?.forEach(i => results.push({ icon: '🔧', label: i.title, sub: i.clients?.raison_sociale, type: 'Intervention', page: 'interventions' }));
       setSearchResults(results.slice(0, 8));
       setSearchOpen(results.length > 0);
     };

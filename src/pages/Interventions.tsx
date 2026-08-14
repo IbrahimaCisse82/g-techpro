@@ -101,13 +101,13 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
 
       if (rapport) {
         // Main service line
-        const serviceLabel = (item as any).service_type === 'diagnostic'
+        const serviceLabel = item.service_type === 'diagnostic'
           ? 'Diagnostic technique' : 'Intervention / Dépannage';
         lines.push({
           description: `${serviceLabel} — ${item.title}`,
           quantity: rapport.duree_heures || 1,
           unit: 'h',
-          unit_price: (item as any).service_type === 'diagnostic' ? 7500 : 12000,
+          unit_price: item.service_type === 'diagnostic' ? 7500 : 12000,
         });
 
         // Parts/materials from rapport
@@ -128,7 +128,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
       const { data: doc, error } = await supabase.from('documents').insert({
         company_id: user.company_id,
         number: facNum,
-        type: 'facture' as any,
+        type: 'facture',
         client_id: item.client_id,
         subtotal,
         tax_rate: taxRate,
@@ -177,7 +177,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
       });
     setTechs(profiles || []);
     setLoading(false);
-  }, [user.role, user.user_id]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -210,9 +210,9 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
     };
     await supabase.from('interventions').update({ 
       status: 'terminee' as const, 
-      rapport_json: rapportData as unknown as Record<string, unknown> as any
+      rapport_json: rapportData as unknown as Tables<'interventions'>['rapport_json']
     }).eq('id', rapportModal.id);
-    setItems(p => p.map(i => i.id === rapportModal.id ? { ...i, status: 'terminee' as const, rapport_json: rapportData as any } : i));
+    setItems(p => p.map(i => i.id === rapportModal.id ? { ...i, status: 'terminee' as const, rapport_json: rapportData as unknown as Tables<'interventions'>['rapport_json'] } : i));
     setRapportModal(null);
     toast.success('✅ Intervention clôturée avec succès !');
   };
@@ -231,7 +231,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
       client_id: form.client_id, assigned_to: form.assigned_to || null,
       description: form.description, scheduled_at: form.scheduled_at || null,
       company_id: user.company_id,
-      service_type: form.service_type as any,
+      service_type: form.service_type as Tables<'interventions'>['service_type'],
     });
     if (error) { toast.error('Erreur: ' + error.message); return; }
     toast.success('Intervention planifiée'); setModal(false);
@@ -298,7 +298,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                 <td><div style={{ fontWeight: 700, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.title}</div></td>
                 <td style={{ color: 'hsl(var(--text2))', whiteSpace: 'nowrap' }}>{i.clients?.raison_sociale || '—'}</td>
                 <td style={{ color: 'hsl(var(--text2))', whiteSpace: 'nowrap', fontSize: 12.5 }}>{i.profiles ? i.profiles.first_name + ' ' + i.profiles.last_name : '—'}</td>
-                <td><span className={`badge ${(i as any).service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>{(i as any).service_type === 'diagnostic' ? '🔍 Diag.' : '🔧 Dépan.'}</span></td>
+                <td><span className={`badge ${i.service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>{i.service_type === 'diagnostic' ? '🔍 Diag.' : '🔧 Dépan.'}</span></td>
                 <td><StatusBadge status={i.status} pulse={i.status === 'en_cours'} /></td>
                 <td><span className={`badge ${i.priority === 'urgente' ? 'b-red' : i.priority === 'haute' ? 'b-yellow' : 'b-gray'}`}>{i.priority || 'normale'}</span></td>
                 <td style={{ color: 'hsl(var(--text2))', fontSize: 12, whiteSpace: 'nowrap' }}>{fDT(i.scheduled_at)}</td>
@@ -317,7 +317,7 @@ const InterventionsPage: React.FC<Props> = ({ user }) => {
                 <div className="modal-title">{detailModal.title}</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
                   <StatusBadge status={detailModal.status} pulse={detailModal.status === 'en_cours'} />
-                  <span className={`badge ${(detailModal as any).service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>{(detailModal as any).service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}</span>
+                  <span className={`badge ${detailModal.service_type === 'diagnostic' ? 'b-cyan' : 'b-purple'}`}>{detailModal.service_type === 'diagnostic' ? '🔍 Diagnostic' : '🔧 Dépannage'}</span>
                   <span className={`badge ${detailModal.priority === 'urgente' ? 'b-red' : detailModal.priority === 'haute' ? 'b-yellow' : 'b-gray'}`}>{detailModal.priority || 'normale'}</span>
                 </div>
               </div>

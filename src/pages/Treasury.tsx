@@ -47,14 +47,14 @@ const TreasuryPage: React.FC<Props> = ({ user }) => {
   const saveAccount = async () => {
     if (!accForm.name) { toast.error('Nom requis'); return; }
     if (editAcc) {
-      const { error } = await supabase.from('treasury_accounts' as any)
+      const { error } = await supabase.from('treasury_accounts')
         .update({ name: accForm.name, type: accForm.type, account_number: accForm.account_number, bank_name: accForm.bank_name, currency: accForm.currency, notes: accForm.notes })
         .eq('id', editAcc.id);
       if (error) { toast.error(error.message); return; }
       toast.success('Compte mis à jour');
     } else {
       if (!user.company_id) { toast.error('Aucune entreprise'); return; }
-      const { error } = await supabase.from('treasury_accounts' as any).insert({ ...accForm, company_id: user.company_id });
+      const { error } = await supabase.from('treasury_accounts').insert({ ...accForm, company_id: user.company_id });
       if (error) { toast.error(error.message); return; }
       toast.success('Compte créé ✅');
     }
@@ -69,7 +69,7 @@ const TreasuryPage: React.FC<Props> = ({ user }) => {
     if (mvForm.movement_type === 'virement' && !mvForm.destination_account_id) {
       toast.error('Compte de destination requis'); return;
     }
-    const { error } = await supabase.from('treasury_movements' as any).insert({
+    const { error } = await supabase.from('treasury_movements').insert({
       company_id: mvModal.company_id,
       account_id: mvModal.id,
       destination_account_id: mvForm.movement_type === 'virement' ? mvForm.destination_account_id : null,

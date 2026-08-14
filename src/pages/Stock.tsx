@@ -31,7 +31,7 @@ const StockPage: React.FC<Props> = ({ user }) => {
   const canEdit = ['super_admin', 'admin_entreprise', 'assistant'].includes(user.role);
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from('stock_items' as any).select('*').order('designation');
+    const { data } = await supabase.from('stock_items').select('*').order('designation');
     setItems((data as unknown as StockItem[]) || []);
     setLoading(false);
   }, []);
@@ -41,12 +41,12 @@ const StockPage: React.FC<Props> = ({ user }) => {
   const save = async () => {
     if (!form.designation) { toast.error('Désignation requise'); return; }
     if (editItem) {
-      const { error } = await supabase.from('stock_items' as any).update(form).eq('id', editItem.id);
+      const { error } = await supabase.from('stock_items').update(form).eq('id', editItem.id);
       if (error) { toast.error(error.message); return; }
       toast.success('Article mis à jour');
     } else {
       if (!user.company_id) { toast.error('Aucune entreprise'); return; }
-      const { error } = await supabase.from('stock_items' as any).insert({ ...form, company_id: user.company_id });
+      const { error } = await supabase.from('stock_items').insert({ ...form, company_id: user.company_id });
       if (error) { toast.error(error.message); return; }
       toast.success('Article créé');
     }
@@ -58,7 +58,7 @@ const StockPage: React.FC<Props> = ({ user }) => {
   const submitMovement = async () => {
     if (!moveModal) return;
     if (moveForm.quantity <= 0) { toast.error('Quantité invalide'); return; }
-    const { error } = await supabase.from('stock_movements' as any).insert({
+    const { error } = await supabase.from('stock_movements').insert({
       company_id: moveModal.company_id, stock_item_id: moveModal.id,
       user_id: user.user_id, movement_type: moveForm.type,
       quantity: moveForm.quantity, notes: moveForm.notes,
