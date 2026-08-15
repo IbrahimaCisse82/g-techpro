@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
 import { fC, fD, fDT } from '@/lib/formatters';
+import { toast } from '@/lib/toast';
 
 interface Props { user: AppUser }
 
@@ -35,6 +36,11 @@ const Backoffice: React.FC<Props> = ({ user }) => {
   const [invoicedMonth, setInvoicedMonth] = useState(0);
   const [quotaAlerts, setQuotaAlerts] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [manage, setManage] = useState<CompanyRow | null>(null);
+  const [mPlan, setMPlan] = useState('');
+  const [mPeriod, setMPeriod] = useState<'mensuel' | 'annuel'>('mensuel');
+  const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -88,6 +94,68 @@ const Backoffice: React.FC<Props> = ({ user }) => {
 
   const cronFailures = crons.filter(c => c.status === 'failure').length;
 
+  const openManage = (c: CompanyRow) => {
+    setManage(c);
+    setMPlan(c.plan_id || '');
+    setMPeriod(c.billing_period === 'annuel' ? 'annuel' : 'mensuel');
+  };
+
+  const applyEvent = async (event: 'paiement' | 'renouvellement' | 'annulation' | 'echec_paiement' | 'retrogradation') => {
+    if (!manage) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_apply_subscription_event', {
+      _company_id: manage.id,
+      _event: event,
+      _plan_id: mPlan || null,
+      _period: mPeriod,
+      _period_end: null,
+    });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Abonnement mis à jour');
+    setManage(null);
+    load();
+  };
+
+  const savePlan = async () => {
+    if (!manage || !mPlan) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_set_company_plan', { _company_id: manage.id, _plan_id: mPlan });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Offre modifiée');
+    load();
+  };
+
+  const runExpiries = async () => {
+    setBusy(true);
+    const { data, error } = await supabase.rpc('admin_run_subscription_expiries');
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`${data ?? 0} abonnement(s) traité(s)`);
+    load();
+  };
+
+  const exportCsv = () => {
+    const rows = [['Entreprise', 'Offre', 'Abonnement', 'Periode', 'Fin', 'Utilisateurs', 'Interventions_mois']];
+    companies.forEach(c => rows.push([
+      c.name,
+      (c.plan_id && planById.get(c.plan_id)?.name) || '',
+      c.subscription_status,
+      c.billing_period,
+      c.subscription_end || '',
+      String(usersByCompany.get(c.id) || 0),
+      String(intervByCompany.get(c.id) || 0),
+    ]));
+    const csv = rows.map(r => r.map(v => `"${v.replace(/"/g, '""')}"`).join(';')).join('\n');
+    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `backoffice-usage-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const filtered = companies.filter(c => c.name.toLowerCase().includes(q.trim().toLowerCase()));
+
   if (user.role !== 'super_admin') {
     return <div className="g-card" style={{ padding: 24 }}>Accès réservé au super administrateur.</div>;
   }
@@ -101,7 +169,11 @@ const Backoffice: React.FC<Props> = ({ user }) => {
             Pilotage consolidé de toutes les entreprises de la plateforme
           </div>
         </div>
-        <button className="btn btn-ghost" onClick={load}>🔄 Actualiser</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-ghost" onClick={exportCsv}>⬇️ Export CSV</button>
+          <button className="btn btn-ghost" disabled={busy} onClick={runExpiries}>⏱️ Traiter les échéances</button>
+          <button className="btn btn-ghost" onClick={load}>🔄 Actualiser</button>
+        </div>
       </div>
 
       {loading ? (
@@ -142,16 +214,21 @@ const Backoffice: React.FC<Props> = ({ user }) => {
           </div>
 
           <div className="g-card" style={{ marginBottom: 18 }}>
-            <div style={{ padding: '14px 16px', fontWeight: 600, fontSize: 14 }}>📈 Usage par entreprise</div>
+            <div style={{ padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              <span style={{ fontWeight: 600, fontSize: 14 }}>📈 Usage par entreprise ({filtered.length})</span>
+              <input className="form-input" placeholder="Rechercher une entreprise…" value={q} onChange={e => setQ(e.target.value)}
+                style={{ height: 32, fontSize: 13, width: 240 }} />
+            </div>
             <div className="table-wrap"><table>
-              <thead><tr>{['Entreprise', 'Offre', 'Abonnement', 'Utilisateurs', 'Interventions (mois)'].map(c => <th key={c}>{c}</th>)}</tr></thead>
-              <tbody>{companies.map(c => (
+              <thead><tr>{['Entreprise', 'Offre', 'Abonnement', 'Utilisateurs', 'Interventions (mois)', 'Actions'].map(c => <th key={c}>{c}</th>)}</tr></thead>
+              <tbody>{filtered.map(c => (
                 <tr key={c.id}>
                   <td style={{ fontWeight: 600, fontSize: 13 }}>{c.name}</td>
                   <td style={{ fontSize: 12 }}>{(c.plan_id && planById.get(c.plan_id)?.name) || '—'}</td>
                   <td><span className={`badge ${c.subscription_status === 'actif' ? 'b-green' : c.subscription_status === 'impaye' ? 'b-red' : 'b-gray'}`}>{c.subscription_status}</span></td>
                   <td style={{ fontSize: 13 }}>{usersByCompany.get(c.id) || 0}</td>
                   <td style={{ fontSize: 13 }}>{intervByCompany.get(c.id) || 0}</td>
+                  <td><button className="btn btn-ghost" style={{ height: 28, fontSize: 12 }} onClick={() => openManage(c)}>⚙️ Gérer</button></td>
                 </tr>
               ))}</tbody>
             </table></div>
@@ -176,6 +253,46 @@ const Backoffice: React.FC<Props> = ({ user }) => {
             )}
           </div>
         </>
+      )}
+
+      {manage && (
+        <div className="modal-overlay" onClick={() => setManage(null)}>
+          <div className="modal" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 style={{ fontSize: 15, fontWeight: 700 }}>⚙️ {manage.name}</h3>
+              <button className="icon-btn" onClick={() => setManage(null)}>✕</button>
+            </div>
+            <div style={{ padding: 16, display: 'grid', gap: 12 }}>
+              <div style={{ fontSize: 12, color: 'hsl(var(--text3))' }}>
+                Statut : <b>{manage.subscription_status}</b> · Fin : {fD(manage.subscription_end)}
+                {manage.cancel_at_period_end ? ' · Résiliation planifiée' : ''}
+              </div>
+              <label style={{ fontSize: 12 }}>Offre
+                <select className="form-select" value={mPlan} onChange={e => setMPlan(e.target.value)}>
+                  <option value="">— Choisir —</option>
+                  {plans.map(p => <option key={p.id} value={p.id}>{p.name} ({fC(p.price_monthly / 100)}/mois)</option>)}
+                </select>
+              </label>
+              <label style={{ fontSize: 12 }}>Périodicité
+                <select className="form-select" value={mPeriod} onChange={e => setMPeriod(e.target.value as 'mensuel' | 'annuel')}>
+                  <option value="mensuel">Mensuel</option>
+                  <option value="annuel">Annuel</option>
+                </select>
+              </label>
+              <button className="btn btn-ghost" disabled={busy || !mPlan} onClick={savePlan}>💾 Enregistrer l’offre</button>
+              <div style={{ borderTop: '1px solid hsl(var(--border))', paddingTop: 12, display: 'grid', gap: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 600 }}>Évènements d’abonnement</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <button className="btn btn-primary" disabled={busy} onClick={() => applyEvent('paiement')}>✅ Paiement</button>
+                  <button className="btn btn-ghost" disabled={busy} onClick={() => applyEvent('renouvellement')}>🔁 Renouvellement</button>
+                  <button className="btn btn-ghost" disabled={busy} onClick={() => applyEvent('echec_paiement')}>❌ Échec paiement</button>
+                  <button className="btn btn-ghost" disabled={busy} onClick={() => applyEvent('annulation')}>⚠️ Annulation</button>
+                  <button className="btn btn-ghost" disabled={busy} onClick={() => applyEvent('retrogradation')}>⬇️ Retour Gratuit</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
