@@ -254,6 +254,46 @@ const Backoffice: React.FC<Props> = ({ user }) => {
           </div>
         </>
       )}
+
+      {manage && (
+        <div className="modal-overlay" onClick={() => setManage(null)}>
+          <div className="modal" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 style={{ fontSize: 15, fontWeight: 700 }}>⚙️ {manage.name}</h3>
+              <button className="icon-btn" onClick={() => setManage(null)}>✕</button>
+            </div>
+            <div style={{ padding: 16, display: 'grid', gap: 12 }}>
+              <div style={{ fontSize: 12, color: 'hsl(var(--text3))' }}>
+                Statut : <b>{manage.subscription_status}</b> · Fin : {fD(manage.subscription_end)}
+                {manage.cancel_at_period_end ? ' · Résiliation planifiée' : ''}
+              </div>
+              <label style={{ fontSize: 12 }}>Offre
+                <select className="form-select" value={mPlan} onChange={e => setMPlan(e.target.value)}>
+                  <option value="">— Choisir —</option>
+                  {plans.map(p => <option key={p.id} value={p.id}>{p.name} ({fC(p.price_monthly / 100)}/mois)</option>)}
+                </select>
+              </label>
+              <label style={{ fontSize: 12 }}>Périodicité
+                <select className="form-select" value={mPeriod} onChange={e => setMPeriod(e.target.value as 'mensuel' | 'annuel')}>
+                  <option value="mensuel">Mensuel</option>
+                  <option value="annuel">Annuel</option>
+                </select>
+              </label>
+              <button className="btn btn-ghost" disabled={busy || !mPlan} onClick={savePlan}>💾 Enregistrer l’offre</button>
+              <div style={{ borderTop: '1px solid hsl(var(--border))', paddingTop: 12, display: 'grid', gap: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 600 }}>Évènements d’abonnement</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <button className="btn btn-primary" disabled={busy} onClick={() => applyEvent('paiement')}>✅ Paiement</button>
+                  <button className="btn btn-ghost" disabled={busy} onClick={() => applyEvent('renouvellement')}>🔁 Renouvellement</button>
+                  <button className="btn btn-ghost" disabled={busy} onClick={() => applyEvent('echec_paiement')}>❌ Échec paiement</button>
+                  <button className="btn btn-ghost" disabled={busy} onClick={() => applyEvent('annulation')}>⚠️ Annulation</button>
+                  <button className="btn btn-ghost" disabled={busy} onClick={() => applyEvent('retrogradation')}>⬇️ Retour Gratuit</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
