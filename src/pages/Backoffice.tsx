@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppUser } from '@/hooks/useAuth';
 import { fC, fD, fDT } from '@/lib/formatters';
+import { toast } from '@/lib/toast';
 
 interface Props { user: AppUser }
 
@@ -35,6 +36,11 @@ const Backoffice: React.FC<Props> = ({ user }) => {
   const [invoicedMonth, setInvoicedMonth] = useState(0);
   const [quotaAlerts, setQuotaAlerts] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [manage, setManage] = useState<CompanyRow | null>(null);
+  const [mPlan, setMPlan] = useState('');
+  const [mPeriod, setMPeriod] = useState<'mensuel' | 'annuel'>('mensuel');
+  const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
