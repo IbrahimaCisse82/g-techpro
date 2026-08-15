@@ -214,16 +214,21 @@ const Backoffice: React.FC<Props> = ({ user }) => {
           </div>
 
           <div className="g-card" style={{ marginBottom: 18 }}>
-            <div style={{ padding: '14px 16px', fontWeight: 600, fontSize: 14 }}>📈 Usage par entreprise</div>
+            <div style={{ padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              <span style={{ fontWeight: 600, fontSize: 14 }}>📈 Usage par entreprise ({filtered.length})</span>
+              <input className="form-input" placeholder="Rechercher une entreprise…" value={q} onChange={e => setQ(e.target.value)}
+                style={{ height: 32, fontSize: 13, width: 240 }} />
+            </div>
             <div className="table-wrap"><table>
-              <thead><tr>{['Entreprise', 'Offre', 'Abonnement', 'Utilisateurs', 'Interventions (mois)'].map(c => <th key={c}>{c}</th>)}</tr></thead>
-              <tbody>{companies.map(c => (
+              <thead><tr>{['Entreprise', 'Offre', 'Abonnement', 'Utilisateurs', 'Interventions (mois)', 'Actions'].map(c => <th key={c}>{c}</th>)}</tr></thead>
+              <tbody>{filtered.map(c => (
                 <tr key={c.id}>
                   <td style={{ fontWeight: 600, fontSize: 13 }}>{c.name}</td>
                   <td style={{ fontSize: 12 }}>{(c.plan_id && planById.get(c.plan_id)?.name) || '—'}</td>
                   <td><span className={`badge ${c.subscription_status === 'actif' ? 'b-green' : c.subscription_status === 'impaye' ? 'b-red' : 'b-gray'}`}>{c.subscription_status}</span></td>
                   <td style={{ fontSize: 13 }}>{usersByCompany.get(c.id) || 0}</td>
                   <td style={{ fontSize: 13 }}>{intervByCompany.get(c.id) || 0}</td>
+                  <td><button className="btn btn-ghost" style={{ height: 28, fontSize: 12 }} onClick={() => openManage(c)}>⚙️ Gérer</button></td>
                 </tr>
               ))}</tbody>
             </table></div>
