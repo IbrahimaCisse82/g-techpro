@@ -2023,6 +2023,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_apply_subscription_event: {
+        Args: {
+          _company_id: string
+          _event: string
+          _period?: Database["public"]["Enums"]["billing_period"]
+          _period_end?: string
+          _plan_id?: string
+        }
+        Returns: undefined
+      }
+      admin_run_subscription_expiries: { Args: never; Returns: number }
+      admin_set_company_plan: {
+        Args: { _company_id: string; _plan_id: string }
+        Returns: undefined
+      }
       apply_subscription_event: {
         Args: {
           _company_id: string
