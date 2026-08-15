@@ -94,6 +94,68 @@ const Backoffice: React.FC<Props> = ({ user }) => {
 
   const cronFailures = crons.filter(c => c.status === 'failure').length;
 
+  const openManage = (c: CompanyRow) => {
+    setManage(c);
+    setMPlan(c.plan_id || '');
+    setMPeriod(c.billing_period === 'annuel' ? 'annuel' : 'mensuel');
+  };
+
+  const applyEvent = async (event: 'paiement' | 'renouvellement' | 'annulation' | 'echec_paiement' | 'retrogradation') => {
+    if (!manage) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_apply_subscription_event', {
+      _company_id: manage.id,
+      _event: event,
+      _plan_id: mPlan || null,
+      _period: mPeriod,
+      _period_end: null,
+    });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Abonnement mis à jour');
+    setManage(null);
+    load();
+  };
+
+  const savePlan = async () => {
+    if (!manage || !mPlan) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_set_company_plan', { _company_id: manage.id, _plan_id: mPlan });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Offre modifiée');
+    load();
+  };
+
+  const runExpiries = async () => {
+    setBusy(true);
+    const { data, error } = await supabase.rpc('admin_run_subscription_expiries');
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`${data ?? 0} abonnement(s) traité(s)`);
+    load();
+  };
+
+  const exportCsv = () => {
+    const rows = [['Entreprise', 'Offre', 'Abonnement', 'Periode', 'Fin', 'Utilisateurs', 'Interventions_mois']];
+    companies.forEach(c => rows.push([
+      c.name,
+      (c.plan_id && planById.get(c.plan_id)?.name) || '',
+      c.subscription_status,
+      c.billing_period,
+      c.subscription_end || '',
+      String(usersByCompany.get(c.id) || 0),
+      String(intervByCompany.get(c.id) || 0),
+    ]));
+    const csv = rows.map(r => r.map(v => `"${v.replace(/"/g, '""')}"`).join(';')).join('\n');
+    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `backoffice-usage-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const filtered = companies.filter(c => c.name.toLowerCase().includes(q.trim().toLowerCase()));
+
   if (user.role !== 'super_admin') {
     return <div className="g-card" style={{ padding: 24 }}>Accès réservé au super administrateur.</div>;
   }
@@ -107,7 +169,11 @@ const Backoffice: React.FC<Props> = ({ user }) => {
             Pilotage consolidé de toutes les entreprises de la plateforme
           </div>
         </div>
-        <button className="btn btn-ghost" onClick={load}>🔄 Actualiser</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-ghost" onClick={exportCsv}>⬇️ Export CSV</button>
+          <button className="btn btn-ghost" disabled={busy} onClick={runExpiries}>⏱️ Traiter les échéances</button>
+          <button className="btn btn-ghost" onClick={load}>🔄 Actualiser</button>
+        </div>
       </div>
 
       {loading ? (
