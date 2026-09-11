@@ -122,6 +122,8 @@ export type Database = {
           email: string
           id: string
           is_active: boolean
+          latitude: number | null
+          longitude: number | null
           phone: string
           postal_code: string
           raison_sociale: string
@@ -138,6 +140,8 @@ export type Database = {
           email?: string
           id?: string
           is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
           phone?: string
           postal_code?: string
           raison_sociale: string
@@ -154,6 +158,8 @@ export type Database = {
           email?: string
           id?: string
           is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
           phone?: string
           postal_code?: string
           raison_sociale?: string
@@ -658,6 +664,67 @@ export type Database = {
             columns: ["treasury_account_id"]
             isOneToOne: false
             referencedRelation: "treasury_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      intervention_ratings: {
+        Row: {
+          client_id: string
+          comment: string
+          company_id: string
+          created_at: string
+          id: string
+          intervention_id: string
+          rating: number | null
+          submitted_at: string | null
+          token: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          comment?: string
+          company_id: string
+          created_at?: string
+          id?: string
+          intervention_id: string
+          rating?: number | null
+          submitted_at?: string | null
+          token?: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          comment?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          intervention_id?: string
+          rating?: number | null
+          submitted_at?: string | null
+          token?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intervention_ratings_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intervention_ratings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intervention_ratings_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: true
+            referencedRelation: "interventions"
             referencedColumns: ["id"]
           },
         ]
