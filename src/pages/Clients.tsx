@@ -46,7 +46,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
       toast.success('Client créé');
     }
     setModal(false); setEditClient(null);
-    setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '', address: '' });
+    setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '', address: '', latitude: '', longitude: '' });
     load();
   };
 
@@ -146,6 +146,10 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
               <div className="form-group"><label className="form-label">Ville</label><input className="form-input" value={form.city} onChange={e => setForm(p => ({ ...p, city: e.target.value }))} /></div>
               <div className="form-group"><label className="form-label">Code postal</label><input className="form-input" value={form.postal_code} onChange={e => setForm(p => ({ ...p, postal_code: e.target.value }))} /></div>
             </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="form-group"><label className="form-label">Latitude (GPS)</label><input className="form-input" type="number" step="0.000001" placeholder="12.639200" value={form.latitude} onChange={e => setForm(p => ({ ...p, latitude: e.target.value }))} /></div>
+              <div className="form-group"><label className="form-label">Longitude (GPS)</label><input className="form-input" type="number" step="0.000001" placeholder="-8.002900" value={form.longitude} onChange={e => setForm(p => ({ ...p, longitude: e.target.value }))} /></div>
+            </div>
             <div className="form-group"><label className="form-label">Catégorie</label>
               <select className="form-select" value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))}>
                 <option value="">Sélectionner...</option>
@@ -153,7 +157,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
               </select>
             </div>
             <div className="modal-footer">
-              <button className="btn btn-ghost" onClick={() => { setModal(false); setEditClient(null); setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '', address: '' }); }}>Annuler</button>
+              <button className="btn btn-ghost" onClick={() => { setModal(false); setEditClient(null); setForm({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '', address: '', latitude: '', longitude: '' }); }}>Annuler</button>
               <button className="btn btn-primary" onClick={save}><Ico n="check" size={13} /> {editClient ? 'Mettre à jour' : 'Créer le client'}</button>
             </div>
           </div>
