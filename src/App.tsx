@@ -22,6 +22,8 @@ import ValidateDevisPage from '@/pages/ValidateDevis';
 import StockPage from '@/pages/Stock';
 import ContractsPage from '@/pages/Contracts';
 import LiveMapPage from '@/pages/LiveMap';
+import RouteOptimizerPage from '@/pages/RouteOptimizer';
+import SatisfactionPage from '@/pages/Satisfaction';
 import UnavailabilitiesPage from '@/pages/Unavailabilities';
 import TreasuryPage from '@/pages/Treasury';
 import ExpensesPage from '@/pages/Expenses';
@@ -43,7 +45,7 @@ import BackofficePage from '@/pages/Backoffice';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-type PageId = 'dashboard' | 'companies' | 'backoffice' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases' | 'suppliers' | 'subscriptions' | 'myplan' | 'quotas' | 'upgrade';
+type PageId = 'dashboard' | 'companies' | 'backoffice' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'tournees' | 'satisfaction' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases' | 'suppliers' | 'subscriptions' | 'myplan' | 'quotas' | 'upgrade';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
@@ -210,7 +212,9 @@ const AppContent: React.FC = () => {
     ...(!isTech ? [{ id: 'documents' as PageId, icon: 'documents', label: 'Documents', sec: 'Gestion' }] : []),
     { id: 'calendar', icon: 'calendar', label: 'Planning', sec: 'Gestion' },
     { id: 'livemap' as PageId, icon: 'pin', label: 'Carte temps réel', sec: 'Gestion' },
+    { id: 'tournees' as PageId, icon: 'pin', label: 'Tournées', sec: 'Gestion' },
     { id: 'unavail' as PageId, icon: 'calendar', label: 'Indisponibilités', sec: 'Gestion' },
+    ...(!isTech ? [{ id: 'satisfaction' as PageId, icon: 'activity', label: 'Satisfaction', sec: 'Gestion' }] : []),
     ...(!isTech ? [{ id: 'contracts' as PageId, icon: 'refresh', label: 'Contrats', sec: 'Gestion' }] : []),
     ...(!isTech ? [{ id: 'stock' as PageId, icon: 'box', label: 'Stock', sec: 'Gestion' }] : []),
     ...(!isTech && !isAssistant ? [{ id: 'finance' as PageId, icon: 'finance', label: 'Finances', sec: 'Gestion' }] : []),
@@ -237,10 +241,10 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'backoffice', 'subscriptions', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'suppliers', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
-    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'suppliers', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
-    assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'unavail', 'contracts', 'stock', 'suppliers', 'messages'],
-    technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'livemap', 'unavail', 'messages'],
+    super_admin: ['dashboard', 'companies', 'backoffice', 'subscriptions', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'tournees', 'satisfaction', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'suppliers', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
+    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'tournees', 'satisfaction', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'suppliers', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
+    assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'tournees', 'satisfaction', 'unavail', 'contracts', 'stock', 'suppliers', 'messages'],
+    technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'livemap', 'tournees', 'unavail', 'messages'],
   };
   const allowed = ALLOWED[user.role] || ['dashboard'];
   const safePage = allowed.includes(page) ? page : 'dashboard';
@@ -263,6 +267,8 @@ const AppContent: React.FC = () => {
       case 'stock': return <StockPage user={user} />;
       case 'contracts': return <ContractsPage user={user} />;
       case 'livemap': return <LiveMapPage user={user} />;
+      case 'tournees': return <RouteOptimizerPage user={user} />;
+      case 'satisfaction': return <SatisfactionPage user={user} />;
       case 'unavail': return <UnavailabilitiesPage user={user} />;
       case 'treasury': return <TreasuryPage user={user} />;
       case 'expenses': return <ExpensesPage user={user} />;
