@@ -1210,3 +1210,11 @@
   .app-content { padding: 14px !important; }
   .search-wrap, .search-box { max-width: 160px; }
 }
+
+/* ─── Messagerie empilée sur petit écran ─── */
+@media (max-width: 900px) {
+  .fade-up:has(> .msg-sidebar) { flex-direction: column !important; height: auto !important; min-height: calc(100dvh - 140px); }
+  .msg-sidebar { width: 100% !important; max-height: 210px; }
+  .msg-body { min-height: 320px; }
+  .msg-bubble { max-width: 88% !important; }
+}
