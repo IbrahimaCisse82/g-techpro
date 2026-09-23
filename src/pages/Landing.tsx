@@ -39,40 +39,40 @@ const LandingPage: React.FC<Props> = ({ onLogin }) => {
   return (
     <div style={{ minHeight: '100dvh', background: 'hsl(var(--bg))', color: 'hsl(var(--text1))', overflowY: 'auto' }}>
       {/* Header */}
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 32px', borderBottom: '1px solid hsl(var(--border))', position: 'sticky', top: 0, background: 'hsl(var(--bg) / 0.85)', backdropFilter: 'blur(12px)', zIndex: 10 }}>
+      <header className="lp-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 32px', borderBottom: '1px solid hsl(var(--border))', position: 'sticky', top: 0, background: 'hsl(var(--bg) / 0.85)', backdropFilter: 'blur(12px)', zIndex: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 24 }}>🔧</span>
           <div>
             <div style={{ fontWeight: 800, letterSpacing: -0.4 }}>G-TechPro</div>
-            <div style={{ fontSize: 11, color: 'hsl(var(--text3))' }}>Plateforme SaaS de gestion technique</div>
+            <div className="lp-sub" style={{ fontSize: 11, color: 'hsl(var(--text3))' }}>Plateforme SaaS de gestion technique</div>
           </div>
         </div>
-        <nav style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <a href="#fonctionnalites" style={{ fontSize: 14, color: 'hsl(var(--text2))' }}>Fonctionnalités</a>
-          <a href="#tarifs" style={{ fontSize: 14, color: 'hsl(var(--text2))' }}>Tarifs</a>
+        <nav className="lp-nav" style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+          <a className="lp-link" href="#fonctionnalites" style={{ fontSize: 14, color: 'hsl(var(--text2))' }}>Fonctionnalités</a>
+          <a className="lp-link" href="#tarifs" style={{ fontSize: 14, color: 'hsl(var(--text2))' }}>Tarifs</a>
           <button className="btn btn-primary" onClick={onLogin}>Se connecter</button>
         </nav>
       </header>
 
       {/* Hero */}
-      <section style={{ maxWidth: 1080, margin: '0 auto', padding: '80px 32px 56px', textAlign: 'center' }}>
+      <section className="lp-hero" style={{ maxWidth: 1080, margin: '0 auto', padding: '80px 32px 56px', textAlign: 'center' }}>
         <div style={{ display: 'inline-block', padding: '6px 14px', borderRadius: 999, border: '1px solid hsl(var(--success) / 0.4)', color: 'hsl(var(--success))', fontSize: 12, fontWeight: 700, marginBottom: 20 }}>
           🎁 Toutes les offres sont gratuites pendant la phase de lancement
         </div>
-        <h1 style={{ fontSize: 52, lineHeight: 1.08, fontWeight: 800, letterSpacing: -1.6, margin: 0 }}>
-          Pilotez vos interventions,<br />vos équipes et votre facturation
+        <h1 className="lp-h1" style={{ fontSize: 'clamp(30px, 7vw, 52px)', lineHeight: 1.08, fontWeight: 800, letterSpacing: -1.6, margin: 0 }}>
+          Pilotez vos interventions, vos équipes et votre facturation
         </h1>
         <p style={{ fontSize: 18, color: 'hsl(var(--text2))', maxWidth: 620, margin: '20px auto 32px' }}>
           G-TechPro réunit demandes clients, planning, rapports terrain, devis, factures et trésorerie dans une seule plateforme multi-entreprises.
         </p>
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+        <div className="lp-cta" style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
           <button className="btn btn-primary" style={{ padding: '12px 24px', fontSize: 15 }} onClick={onLogin}>Accéder à la plateforme</button>
           <a className="btn btn-secondary" style={{ padding: '12px 24px', fontSize: 15 }} href="#tarifs">Voir les offres</a>
         </div>
       </section>
 
       {/* Features */}
-      <section id="fonctionnalites" style={{ maxWidth: 1080, margin: '0 auto', padding: '32px' }}>
+      <section id="fonctionnalites" className="lp-section" style={{ maxWidth: 1080, margin: '0 auto', padding: '32px' }}>
         <h2 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>Tout le métier, au même endroit</h2>
         <p style={{ color: 'hsl(var(--text3))', marginBottom: 28 }}>Du premier appel client jusqu'à l'encaissement de la facture.</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
@@ -87,7 +87,7 @@ const LandingPage: React.FC<Props> = ({ onLogin }) => {
       </section>
 
       {/* Pricing */}
-      <section id="tarifs" style={{ maxWidth: 1080, margin: '0 auto', padding: '56px 32px' }}>
+      <section id="tarifs" className="lp-section" style={{ maxWidth: 1080, margin: '0 auto', padding: '56px 32px' }}>
         <h2 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>Offres & quotas</h2>
         <p style={{ color: 'hsl(var(--text3))', marginBottom: 28 }}>
           Aucune facturation pour le moment : chaque offre est <strong style={{ color: 'hsl(var(--success))' }}>100 % gratuite</strong>. Seuls les quotas d'usage diffèrent.

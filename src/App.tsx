@@ -59,7 +59,7 @@ const AppContent: React.FC = () => {
   const [mfaPassed, setMfaPassed] = useState(false);
   const [mfaChecked, setMfaChecked] = useState(false);
   const [page, setPage] = useState<PageId>('dashboard');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 900);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationRow[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -164,7 +164,7 @@ const AppContent: React.FC = () => {
     document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h);
   }, []);
 
-  const navTo = (pg: PageId) => setPage(pg);
+  const navTo = (pg: PageId) => { setPage(pg); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarCollapsed(true); };
 
   if (loading) return <div className="flex items-center justify-center h-dvh"><Loader /></div>;
 
@@ -318,6 +318,7 @@ const AppContent: React.FC = () => {
           </div>
         )}
         {/* ─── Sidebar ─── */}
+        {!sidebarCollapsed && <div className="sidebar-backdrop" onClick={() => setSidebarCollapsed(true)} />}
         <aside className={`app-sidebar${sidebarCollapsed ? ' collapsed' : ''}`}>
           {/* Logo */}
           <div className="sidebar-logo">
@@ -389,6 +390,9 @@ const AppContent: React.FC = () => {
         {/* ─── Main ─── */}
         <div className="app-main">
           <header className="app-header">
+            <button className="icon-btn nav-burger" title="Menu" onClick={() => setSidebarCollapsed(false)}>
+              <Ico n="menu" size={16} />
+            </button>
             <h1 className="app-header-title">{pageTitle}</h1>
             <div className="app-header-actions">
               <div className="search-wrap" ref={searchRef}>

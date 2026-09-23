@@ -22,7 +22,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
   const [selectedClient, setSelectedClient] = useState<ClientRow | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<ClientRow | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
-  const [form, setForm] = useState({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '', address: '' });
+  const [form, setForm] = useState({ raison_sociale: '', email: '', phone: '', city: '', category: '', postal_code: '', address: '', latitude: '', longitude: '' });
   const canEdit = ['super_admin', 'admin_entreprise'].includes(user.role);
 
   const load = useCallback(async () => {
@@ -35,13 +35,19 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
 
   const save = async () => {
     if (!form.raison_sociale) { toast.error('La raison sociale est requise'); return; }
+    const { latitude, longitude, ...rest } = form;
+    const payload = {
+      ...rest,
+      latitude: latitude === '' ? null : Number(latitude),
+      longitude: longitude === '' ? null : Number(longitude),
+    };
     if (editClient) {
-      const { error } = await supabase.from('clients').update(form).eq('id', editClient.id);
+      const { error } = await supabase.from('clients').update(payload).eq('id', editClient.id);
       if (error) { toast.error('Erreur: ' + error.message); return; }
       toast.success('Client mis à jour ✅');
     } else {
       if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
-      const { error } = await supabase.from('clients').insert({ ...form, company_id: user.company_id });
+      const { error } = await supabase.from('clients').insert({ ...payload, company_id: user.company_id });
       if (error) { toast.error('Erreur: ' + error.message); return; }
       toast.success('Client créé');
     }
@@ -119,7 +125,7 @@ const ClientsPage: React.FC<Props> = ({ user }) => {
             <td><StatusBadge status={c.is_active ? 'active' : 'suspended'} /></td>
             <td>
               <div style={{ display: 'flex', gap: 5 }}>
-                {canEdit && <button className="icon-btn" title="Modifier" onClick={e => { e.stopPropagation(); setEditClient(c); setForm({ raison_sociale: c.raison_sociale, email: c.email, phone: c.phone, city: c.city, category: c.category, postal_code: c.postal_code, address: c.address || '' }); setModal(true); }}><Ico n="edit" size={13} /></button>}
+                {canEdit && <button className="icon-btn" title="Modifier" onClick={e => { e.stopPropagation(); setEditClient(c); setForm({ raison_sociale: c.raison_sociale, email: c.email, phone: c.phone, city: c.city, category: c.category, postal_code: c.postal_code, address: c.address || '', latitude: c.latitude != null ? String(c.latitude) : '', longitude: c.longitude != null ? String(c.longitude) : '' }); setModal(true); }}><Ico n="edit" size={13} /></button>}
                 {canEdit && <button className="icon-btn" title={c.is_active ? 'Désactiver' : 'Réactiver'} onClick={e => { e.stopPropagation(); toggleActive(c); }}><Ico n={c.is_active ? 'eyeOff' : 'eye'} size={13} /></button>}
                 {canEdit && <button className="icon-btn" title="Supprimer" onClick={e => { e.stopPropagation(); setConfirmDelete(c); }} style={{ color: 'hsl(var(--destructive))' }}><Ico n="trash" size={13} /></button>}
                 <button className="btn btn-ghost btn-sm" onClick={() => setSelectedClient(c)}>Voir →</button>

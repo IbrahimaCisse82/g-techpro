@@ -1133,3 +1133,88 @@
   .g4-grid, .dash-metrics { grid-template-columns: repeat(2, 1fr) !important; }
   .dash-charts-row { grid-template-columns: 1fr; }
 }
+
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE — LANDING + MODULES
+   ═══════════════════════════════════════════ */
+.lp-h1 { overflow-wrap: break-word; }
+
+@media (max-width: 860px) {
+  .lp-header { padding: 12px 16px !important; gap: 10px; }
+  .lp-sub { display: none; }
+  .lp-nav { gap: 12px !important; }
+  .lp-hero { padding: 48px 16px 36px !important; }
+  .lp-section { padding: 32px 16px !important; }
+  .lp-cta .btn { flex: 1 1 200px; justify-content: center; }
+}
+@media (max-width: 560px) {
+  .lp-link { display: none; }
+}
+
+/* ─── Modules : grilles fixes en ligne repliées sur une colonne ─── */
+@media (max-width: 900px) {
+  [style*="grid-template-columns: 1fr 1fr"],
+  [style*="grid-template-columns: 2fr 1fr"],
+  [style*="grid-template-columns: 1fr 2fr"],
+  [style*="grid-template-columns: 1fr 1fr 1fr"],
+  [style*="grid-template-columns: 360px"],
+  [style*="grid-template-columns: 340px"],
+  [style*="grid-template-columns: 320px"],
+  [style*="grid-template-columns: 300px"],
+  [style*="grid-template-columns: 280px"],
+  [style*="grid-template-columns: 260px"],
+  [style*="grid-template-columns: 240px"],
+  [style*="grid-template-columns: 220px"],
+  [style*="grid-template-columns: 200px"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+@media (max-width: 640px) {
+  .g4-grid, .dash-metrics { grid-template-columns: 1fr !important; }
+  [style*="grid-template-columns: repeat(auto-fit"],
+  [style*="grid-template-columns: repeat(auto-fill"] {
+    grid-template-columns: 1fr !important;
+  }
+  .modal { width: calc(100vw - 24px) !important; max-width: calc(100vw - 24px) !important; max-height: 88dvh; overflow-y: auto; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-wrap table { min-width: 640px; }
+  .page-header, .toolbar { flex-wrap: wrap; gap: 8px; }
+  .form-input, .form-select { font-size: 16px; }
+  .metric-value { font-size: 20px !important; }
+}
+
+/* ─── Menu latéral en tiroir sur petit écran ─── */
+.sidebar-backdrop { display: none; }
+.nav-burger { display: none; }
+
+@media (max-width: 900px) {
+  .nav-burger { display: inline-flex; }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed; inset: 0;
+    background: hsl(var(--bg) / 0.6);
+    backdrop-filter: blur(2px);
+    z-index: 49;
+  }
+  .app-sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0;
+    width: var(--sidebar-width) !important;
+    transform: translateX(0);
+    transition: transform .25s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 0 40px rgba(0,0,0,.5);
+  }
+  .app-sidebar.collapsed { transform: translateX(-100%); }
+  .app-header { flex-wrap: wrap; gap: 8px; padding-left: 12px !important; padding-right: 12px !important; }
+  .app-header-title { font-size: 16px !important; }
+  .app-content { padding: 14px !important; }
+  .search-wrap, .search-box { max-width: 160px; }
+}
+
+/* ─── Messagerie empilée sur petit écran ─── */
+@media (max-width: 900px) {
+  .fade-up:has(> .msg-sidebar) { flex-direction: column !important; height: auto !important; min-height: calc(100dvh - 140px); }
+  .msg-sidebar { width: 100% !important; max-height: 210px; }
+  .msg-body { min-height: 320px; }
+  .msg-bubble { max-width: 88% !important; }
+}
