@@ -408,7 +408,7 @@ export type Database = {
           intervention_id: string | null
           issue_date: string
           notes: string | null
-          number: string
+          number: string | null
           payment_status: Database["public"]["Enums"]["payment_status"]
           revision_comment: string | null
           status: Database["public"]["Enums"]["document_status"]
@@ -433,7 +433,7 @@ export type Database = {
           intervention_id?: string | null
           issue_date?: string
           notes?: string | null
-          number: string
+          number?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
           revision_comment?: string | null
           status?: Database["public"]["Enums"]["document_status"]
@@ -458,7 +458,7 @@ export type Database = {
           intervention_id?: string | null
           issue_date?: string
           notes?: string | null
-          number?: string
+          number?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
           revision_comment?: string | null
           status?: Database["public"]["Enums"]["document_status"]
@@ -2120,6 +2120,7 @@ export type Database = {
         Returns: boolean
       }
       check_user_quota: { Args: { _company_id: string }; Returns: boolean }
+      emit_document: { Args: { _document_id: string }; Returns: string }
       generate_contract_intervention: {
         Args: { _contract_id: string }
         Returns: string
