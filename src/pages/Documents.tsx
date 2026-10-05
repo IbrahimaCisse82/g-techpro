@@ -67,14 +67,9 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const save = async () => {
     if (!form.client_id || form.line_items.every(l => !l.description)) { toast.error('Client et au moins une ligne requise'); return; }
     if (!user.company_id) { toast.error('Aucune entreprise associée'); return; }
-    const { data: numData, error: numErr } = await supabase.rpc('next_document_number', {
-      _company_id: user.company_id,
-      _type: form.type as Tables<'documents'>['type'],
-    });
-    if (numErr || !numData) { toast.error('Erreur numérotation: ' + (numErr?.message || '')); return; }
-    const docNum = numData as string;
+    // Brouillon : aucun numéro n'est attribué à la création (numérotation légale à l'émission)
     const { data: doc, error } = await supabase.from('documents').insert({
-      company_id: user.company_id, number: docNum, type: form.type as Tables<'documents'>['type'],
+      company_id: user.company_id, number: null, type: form.type as Tables<'documents'>['type'],
       client_id: form.client_id, subtotal, tax_rate: form.tax_rate,
       tax_amount: taxAmount, total, discount_amount: form.discount_amount,
       notes: form.notes, issue_date: form.issue_date || new Date().toISOString().slice(0, 10),
@@ -87,8 +82,18 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     }));
     if (lineInserts.length > 0) await supabase.from('line_items').insert(lineInserts);
 
-    toast.success('Document créé'); setCreateModal(false);
+    toast.success('Brouillon créé — émettez-le pour obtenir son numéro légal'); setCreateModal(false);
     setForm({ type: 'devis', client_id: '', issue_date: '', tax_rate: 18, discount_amount: 0, notes: '', line_items: [{ description: '', quantity: 1, unit: 'u', unit_price: 0 }] });
+    load();
+  };
+
+  // Émission : attribution du numéro légal définitif (contrôles côté base)
+  const emitDoc = async (doc: DocumentRow) => {
+    if (!confirm(`Émettre ce ${doc.type} ? Le numéro légal définitif sera attribué et le document deviendra non modifiable.`)) return;
+    const { data, error } = await supabase.rpc('emit_document', { _document_id: doc.id });
+    if (error) { toast.error('Émission refusée: ' + error.message); return; }
+    toast.success(`Document émis sous le numéro ${data}`);
+    setDetailDoc(null);
     load();
   };
 
