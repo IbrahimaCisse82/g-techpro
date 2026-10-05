@@ -128,19 +128,13 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   };
 
   const convertToInvoice = async (doc: DocumentRow) => {
-    if (!confirm(`Convertir le devis ${doc.number} en facture ?`)) return;
+    if (!confirm(`Convertir le devis ${doc.number || 'brouillon'} en facture ?`)) return;
     if (!user.company_id) return;
-    const { data: numData, error: numErr } = await supabase.rpc('next_document_number', {
-      _company_id: user.company_id,
-      _type: 'facture' as Tables<'documents'>['type'],
-    });
-    if (numErr || !numData) { toast.error('Erreur numérotation: ' + (numErr?.message || '')); return; }
-    const facNum = numData as string;
     const { data: newDoc, error } = await supabase.from('documents').insert({
-      company_id: user.company_id, number: facNum, type: 'facture',
+      company_id: user.company_id, number: null, type: 'facture',
       client_id: doc.client_id, subtotal: doc.subtotal, tax_rate: doc.tax_rate,
       tax_amount: doc.tax_amount, total: doc.total, discount_amount: doc.discount_amount,
-      notes: `Converti depuis ${doc.number}. ${doc.notes || ''}`,
+      notes: `Converti depuis ${doc.number || 'un devis brouillon'}. ${doc.notes || ''}`,
       issue_date: new Date().toISOString().slice(0, 10),
       intervention_id: doc.intervention_id || null,
     }).select().single();
@@ -150,6 +144,9 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     if (lines?.length) {
       await supabase.from('line_items').insert(lines.map(l => ({ document_id: newDoc.id, description: l.description, quantity: l.quantity, unit: l.unit, unit_price: l.unit_price })));
     }
+    // Émission immédiate : attribution du numéro légal de facture
+    const { data: facNum, error: emitErr } = await supabase.rpc('emit_document', { _document_id: newDoc.id });
+    if (emitErr) { toast.error('Facture créée en brouillon, émission refusée: ' + emitErr.message); load(); return; }
     // Mark devis as accepted
     await supabase.from('documents').update({ payment_status: 'accepte' }).eq('id', doc.id);
     toast.success(`Facture ${facNum} créée depuis le devis`);
@@ -182,14 +179,8 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const createCreditNote = async (doc: DocumentRow) => {
     if (!user.company_id) return;
     if (!confirm(`Émettre un avoir pour la facture ${doc.number} ? (annulation comptable du montant)`)) return;
-    const { data: numData, error: numErr } = await supabase.rpc('next_document_number', {
-      _company_id: user.company_id,
-      _type: 'avoir' as Tables<'documents'>['type'],
-    });
-    if (numErr || !numData) { toast.error('Erreur numérotation: ' + (numErr?.message || '')); return; }
-    const avoirNum = numData as string;
     const { data: newDoc, error } = await supabase.from('documents').insert({
-      company_id: user.company_id, number: avoirNum, type: 'avoir' as Tables<'documents'>['type'],
+      company_id: user.company_id, number: null, type: 'avoir' as Tables<'documents'>['type'],
       client_id: doc.client_id,
       subtotal: -doc.subtotal, tax_rate: doc.tax_rate,
       tax_amount: -doc.tax_amount, total: -doc.total,
@@ -207,6 +198,9 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
         quantity: l.quantity, unit: l.unit, unit_price: -l.unit_price,
       })));
     }
+    // Émission immédiate : attribution du numéro légal d'avoir
+    const { data: avoirNum, error: emitErr } = await supabase.rpc('emit_document', { _document_id: newDoc.id });
+    if (emitErr) { toast.error('Avoir créé en brouillon, émission refusée: ' + emitErr.message); load(); return; }
     toast.success(`Avoir ${avoirNum} émis pour ${doc.number}`);
     setDetailDoc(null);
     load();
