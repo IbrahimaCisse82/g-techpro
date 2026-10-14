@@ -21,7 +21,9 @@ export type Database = {
           created_at: string
           details: Json | null
           id: string
+          prev_hash: string | null
           record_id: string | null
+          row_hash: string | null
           table_name: string
           user_id: string | null
         }
@@ -31,7 +33,9 @@ export type Database = {
           created_at?: string
           details?: Json | null
           id?: string
+          prev_hash?: string | null
           record_id?: string | null
+          row_hash?: string | null
           table_name: string
           user_id?: string | null
         }
@@ -41,7 +45,9 @@ export type Database = {
           created_at?: string
           details?: Json | null
           id?: string
+          prev_hash?: string | null
           record_id?: string | null
+          row_hash?: string | null
           table_name?: string
           user_id?: string | null
         }
@@ -399,17 +405,22 @@ export type Database = {
       }
       documents: {
         Row: {
+          chain_hash: string | null
           client_id: string
           company_id: string
+          content_hash: string | null
           created_at: string
           deleted_at: string | null
           discount_amount: number
           id: string
           intervention_id: string | null
           issue_date: string
+          issued_at: string | null
           notes: string | null
           number: string | null
+          original_document_id: string | null
           payment_status: Database["public"]["Enums"]["payment_status"]
+          pdf_hash: string | null
           revision_comment: string | null
           status: Database["public"]["Enums"]["document_status"]
           subtotal: number
@@ -424,17 +435,22 @@ export type Database = {
           version: number
         }
         Insert: {
+          chain_hash?: string | null
           client_id: string
           company_id: string
+          content_hash?: string | null
           created_at?: string
           deleted_at?: string | null
           discount_amount?: number
           id?: string
           intervention_id?: string | null
           issue_date?: string
+          issued_at?: string | null
           notes?: string | null
           number?: string | null
+          original_document_id?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          pdf_hash?: string | null
           revision_comment?: string | null
           status?: Database["public"]["Enums"]["document_status"]
           subtotal?: number
@@ -449,17 +465,22 @@ export type Database = {
           version?: number
         }
         Update: {
+          chain_hash?: string | null
           client_id?: string
           company_id?: string
+          content_hash?: string | null
           created_at?: string
           deleted_at?: string | null
           discount_amount?: number
           id?: string
           intervention_id?: string | null
           issue_date?: string
+          issued_at?: string | null
           notes?: string | null
           number?: string | null
+          original_document_id?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          pdf_hash?: string | null
           revision_comment?: string | null
           status?: Database["public"]["Enums"]["document_status"]
           subtotal?: number
@@ -493,6 +514,13 @@ export type Database = {
             columns: ["intervention_id"]
             isOneToOne: false
             referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_original_document_id_fkey"
+            columns: ["original_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
             referencedColumns: ["id"]
           },
         ]
@@ -2090,6 +2118,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activity_log_hash: {
+        Args: {
+          _prev: string
+          _r: Database["public"]["Tables"]["activity_logs"]["Row"]
+        }
+        Returns: string
+      }
       admin_apply_subscription_event: {
         Args: {
           _company_id: string
@@ -2120,6 +2155,7 @@ export type Database = {
         Returns: boolean
       }
       check_user_quota: { Args: { _company_id: string }; Returns: boolean }
+      document_canonical: { Args: { _id: string }; Returns: string }
       emit_document: { Args: { _document_id: string }; Returns: string }
       generate_contract_intervention: {
         Args: { _contract_id: string }
@@ -2171,6 +2207,16 @@ export type Database = {
       process_due_contracts: { Args: never; Returns: number }
       process_subscription_expiries: { Args: never; Returns: number }
       receive_purchase_order: { Args: { _po_id: string }; Returns: string }
+      verify_integrity: {
+        Args: { _company_id: string }
+        Returns: {
+          detail: string
+          kind: string
+          label: string
+          ok: boolean
+          record_id: string
+        }[]
+      }
     }
     Enums: {
       app_role: "super_admin" | "admin_entreprise" | "technicien" | "assistant"
