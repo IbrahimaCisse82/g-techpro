@@ -306,7 +306,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
           <thead><tr>{['N°', 'Type', 'Client', 'Intervention', 'TTC', 'Paiement', 'Date', ''].map(c => <th key={c}>{c}</th>)}</tr></thead>
           <tbody>{filtered.map(d => (
             <tr key={d.id}>
-              <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'hsl(var(--primary))', whiteSpace: 'nowrap' }}>{d.number}</td>
+              <td style={{ fontFamily: 'monospace', fontSize: 12, color: d.number ? 'hsl(var(--primary))' : 'hsl(var(--text3))', whiteSpace: 'nowrap', fontStyle: d.number ? 'normal' : 'italic' }}>{d.number || 'Brouillon'}</td>
               <td>
                 <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                   <StatusBadge status={d.type} />
@@ -328,6 +328,9 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
                 <div style={{ display: 'flex', gap: 5 }}>
                   <button className="icon-btn" title="Exporter PDF" onClick={() => exportPDF(d)}><Ico n="download" size={13} /></button>
                   <button className="btn btn-ghost btn-sm" onClick={() => openDetail(d)}>Voir →</button>
+                  {d.status === 'brouillon' && canCreate && (
+                    <button className="btn btn-primary btn-xs" style={{ fontSize: 11 }} onClick={() => emitDoc(d)} title="Émettre : attribue le numéro légal définitif">✓ Émettre</button>
+                  )}
                   {d.type === 'devis' && d.payment_status !== 'accepte' && canCreate && (
                     <>
                       <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--info))', fontSize: 11 }} onClick={() => generateValidationLink(d)} title="Copier le lien de validation"><Ico n="link" size={11} /> Lien</button>
@@ -350,7 +353,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
           <div className="modal" style={{ maxWidth: 600 }} onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <div>
-                <div className="modal-title">{detailDoc.number}</div>
+                <div className="modal-title">{detailDoc.number || 'Brouillon (non émis)'}</div>
                 <div style={{ display: 'flex', gap: 6, marginTop: 4 }}><StatusBadge status={detailDoc.type} /><StatusBadge status={detailDoc.payment_status} /></div>
               </div>
               <button className="icon-btn" onClick={() => setDetailDoc(null)}><Ico n="x" size={16} /></button>
@@ -388,6 +391,15 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
                 <button className="btn btn-ghost btn-xs" style={{ color: 'hsl(var(--info))' }} onClick={() => { setDetailDoc(null); window.location.hash = '#interventions'; }}>
                   Voir →
                 </button>
+              </div>
+            )}
+
+            {detailDoc.status === 'brouillon' && canCreate && (
+              <div style={{ background: 'rgba(245,158,11,.08)', border: '1px solid rgba(245,158,11,.25)', borderRadius: 10, padding: '12px 14px', marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <div style={{ fontSize: 12, color: 'hsl(var(--text2))' }}>
+                  <strong style={{ color: 'hsl(var(--warning))' }}>Brouillon non émis.</strong> Ce document n'a pas encore de numéro légal. L'émission attribue le numéro définitif et verrouille le document.
+                </div>
+                <button className="btn btn-primary btn-sm" onClick={() => emitDoc(detailDoc)}>✓ Émettre</button>
               </div>
             )}
 
