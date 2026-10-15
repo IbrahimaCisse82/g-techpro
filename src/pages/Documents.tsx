@@ -552,6 +552,31 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
           </div>
         </div>
       )}
+      {creditModal && (() => {
+        const r = computeCreditTotals(creditModal.lines, creditModal.qtys, Number(creditModal.doc.tax_rate));
+        return (
+          <div className="overlay" onClick={() => setCreditModal(null)}>
+            <div className="modal" style={{ maxWidth: 600 }} onClick={e => e.stopPropagation()}>
+              <div className="modal-header"><div style={{ fontWeight: 700 }}>Avoir sur {creditModal.doc.number}</div></div>
+              <div className="modal-body">
+                <div style={{ fontSize: 12, color: 'hsl(var(--text3))', marginBottom: 10 }}>Choisissez les quantités à annuler (0 = ligne non créditée).</div>
+                {creditModal.lines.map((l, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 }}>
+                    <div style={{ flex: 1, fontSize: 13 }}>{l.description}<div style={{ fontSize: 11, color: 'hsl(var(--text3))' }}>{l.quantity} {l.unit} × {fC(l.unit_price)}</div></div>
+                    <input className="form-input" type="number" min={0} max={l.quantity} style={{ width: 90 }} value={creditModal.qtys[i]}
+                      onChange={e => { const q = [...creditModal.qtys]; q[i] = Number(e.target.value); setCreditModal({ ...creditModal, qtys: q }); }} />
+                  </div>
+                ))}
+                <div style={{ marginTop: 12, fontWeight: 700, textAlign: 'right' }}>Total avoir : {fC(r.total)}</div>
+              </div>
+              <div className="modal-footer">
+                <button className="btn btn-ghost" onClick={() => setCreditModal(null)}>Annuler</button>
+                <button className="btn btn-primary" onClick={confirmCreditNote} disabled={creditSaving || !r.lines.length}>{creditSaving ? '⏳ Émission...' : '↩ Émettre l\'avoir'}</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
