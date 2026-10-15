@@ -17,6 +17,7 @@ import MessagesPage from '@/pages/Messages';
 import UsersPage from '@/pages/Users';
 import CompaniesPage from '@/pages/Companies';
 import ActivityLogPage from '@/pages/ActivityLog';
+import IntegrityPage from '@/pages/Integrity';
 import DemandesPage from '@/pages/Demandes';
 import ValidateDevisPage from '@/pages/ValidateDevis';
 import StockPage from '@/pages/Stock';
@@ -45,7 +46,7 @@ import BackofficePage from '@/pages/Backoffice';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-type PageId = 'dashboard' | 'companies' | 'backoffice' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'stock' | 'contracts' | 'livemap' | 'tournees' | 'satisfaction' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases' | 'suppliers' | 'subscriptions' | 'myplan' | 'quotas' | 'upgrade';
+type PageId = 'dashboard' | 'companies' | 'backoffice' | 'clients' | 'demandes' | 'interventions' | 'documents' | 'calendar' | 'finance' | 'messages' | 'users' | 'activity' | 'integrity' | 'stock' | 'contracts' | 'livemap' | 'tournees' | 'satisfaction' | 'unavail' | 'treasury' | 'expenses' | 'findash' | 'signatures' | 'cronlogs' | 'reminders' | 'purchases' | 'suppliers' | 'subscriptions' | 'myplan' | 'quotas' | 'upgrade';
 
 interface NavItem { id: PageId; icon: string; label: string; sec: string; }
 
@@ -226,6 +227,7 @@ const AppContent: React.FC = () => {
     { id: 'messages', icon: 'messages', label: 'Messagerie', sec: 'Communication' },
     ...(isSuper || isAdmin ? [{ id: 'users' as PageId, icon: 'users', label: 'Utilisateurs', sec: 'Admin' }] : []),
     ...(isSuper || isAdmin ? [{ id: 'activity' as PageId, icon: 'activity', label: 'Historique', sec: 'Admin' }] : []),
+    ...(isSuper || isAdmin ? [{ id: 'integrity' as PageId, icon: 'activity', label: 'Intégrité', sec: 'Admin' }] : []),
     ...(isSuper || isAdmin ? [{ id: 'signatures' as PageId, icon: 'documents', label: 'Signatures', sec: 'Admin' }] : []),
     ...(isSuper || isAdmin ? [{ id: 'cronlogs' as PageId, icon: 'activity', label: 'Jobs cron', sec: 'Admin' }] : []),
     ...(isSuper || isAdmin ? [{ id: 'reminders' as PageId, icon: 'finance', label: 'Relances', sec: 'Admin' }] : []),
@@ -241,8 +243,8 @@ const AppContent: React.FC = () => {
   const RL: Record<string, string> = { super_admin: 'Super Admin', admin_entreprise: 'Admin', technicien: 'Technicien', assistant: 'Assistant' };
 
   const ALLOWED: Record<string, PageId[]> = {
-    super_admin: ['dashboard', 'companies', 'backoffice', 'subscriptions', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'tournees', 'satisfaction', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'suppliers', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
-    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'tournees', 'satisfaction', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'suppliers', 'findash', 'messages', 'users', 'activity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
+    super_admin: ['dashboard', 'companies', 'backoffice', 'subscriptions', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'tournees', 'satisfaction', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'suppliers', 'findash', 'messages', 'users', 'activity', 'integrity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
+    admin_entreprise: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'tournees', 'satisfaction', 'unavail', 'contracts', 'stock', 'finance', 'treasury', 'expenses', 'purchases', 'suppliers', 'findash', 'messages', 'users', 'activity', 'integrity', 'signatures', 'cronlogs', 'reminders', 'myplan', 'quotas', 'upgrade'],
     assistant: ['dashboard', 'clients', 'demandes', 'interventions', 'documents', 'calendar', 'livemap', 'tournees', 'satisfaction', 'unavail', 'contracts', 'stock', 'suppliers', 'messages'],
     technicien: ['dashboard', 'demandes', 'interventions', 'calendar', 'livemap', 'tournees', 'unavail', 'messages'],
   };
@@ -264,6 +266,7 @@ const AppContent: React.FC = () => {
       case 'messages': return <MessagesPage user={user} />;
       case 'users': return <UsersPage user={user} />;
       case 'activity': return <ActivityLogPage user={user} />;
+      case 'integrity': return <IntegrityPage user={user} />;
       case 'stock': return <StockPage user={user} />;
       case 'contracts': return <ContractsPage user={user} />;
       case 'livemap': return <LiveMapPage user={user} />;
