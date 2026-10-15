@@ -68,6 +68,16 @@ Deno.serve(async (req) => {
       });
     }
 
+    const supaSvc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const frozenPath = `${doc.company_id}/${doc.type}/${doc.id}.pdf`;
+    if (doc.number && doc.pdf_hash) {
+      const { data: s0 } = await supaSvc.storage.from("documents-pdf").createSignedUrl(frozenPath, 3600);
+      if (s0) {
+        return new Response(JSON.stringify({ url: s0.signedUrl, path: frozenPath, number: doc.number, frozen: true }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
+
     const { data: lines } = await supaUser
       .from("line_items")
       .select("*")
@@ -204,6 +214,13 @@ Deno.serve(async (req) => {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // Scelle la copie figée d'un document émis (empreinte SHA-256 du PDF)
+    if (doc.number && !doc.pdf_hash) {
+      const digest = await crypto.subtle.digest("SHA-256", pdfBytes);
+      const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      await supaService.from("documents").update({ pdf_hash: hex }).eq("id", doc.id);
     }
 
     const { data: signed, error: signErr } = await supaService.storage

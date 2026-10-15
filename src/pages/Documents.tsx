@@ -7,6 +7,7 @@ import { toast } from '@/lib/toast';
 import Ico from '@/components/Ico';
 import StatusBadge from '@/components/StatusBadge';
 import Loader from '@/components/Loader';
+import { computeCreditTotals, type CreditLine } from '@/lib/creditNote';
 
 
 interface Props { user: AppUser; }
@@ -28,6 +29,8 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
   const [loading, setLoading] = useState(true);
   const [createModal, setCreateModal] = useState(false);
   const [typeFilter, setTypeFilter] = useState('all');
+  const [creditModal, setCreditModal] = useState<{ doc: DocumentRow; lines: CreditLine[]; qtys: number[] } | null>(null);
+  const [creditSaving, setCreditSaving] = useState(false);
   const [payFilter, setPayFilter] = useState('all');
   const [clients, setClients] = useState<{ id: string; raison_sociale: string; email?: string }[]>([]);
   const [detailDoc, setDetailDoc] = useState<DocumentRow | null>(null);
@@ -175,31 +178,38 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     load();
   };
 
-  // Avoir (note de crédit) — seule façon légale d'annuler/corriger une facture émise
+  // Avoir (note de crédit) — seule façon légale d'annuler/corriger une facture émise (total ou partiel)
   const createCreditNote = async (doc: DocumentRow) => {
-    if (!user.company_id) return;
-    if (!confirm(`Émettre un avoir pour la facture ${doc.number} ? (annulation comptable du montant)`)) return;
+    const { data: lines } = await supabase.from('line_items').select('*').eq('document_id', doc.id);
+    const ls = (lines || []).map(l => ({ description: l.description, quantity: Number(l.quantity), unit: l.unit, unit_price: Number(l.unit_price) }));
+    setCreditModal({ doc, lines: ls, qtys: ls.map(l => l.quantity) });
+  };
+
+  const confirmCreditNote = async () => {
+    if (!creditModal || !user.company_id) return;
+    const { doc } = creditModal;
+    const r = computeCreditTotals(creditModal.lines, creditModal.qtys, Number(doc.tax_rate));
+    if (!r.lines.length) { toast.error('Sélectionnez au moins une ligne'); return; }
+    const partial = r.total !== -doc.total;
+    setCreditSaving(true);
     const { data: newDoc, error } = await supabase.from('documents').insert({
       company_id: user.company_id, number: null, type: 'avoir' as Tables<'documents'>['type'],
       client_id: doc.client_id,
-      subtotal: -doc.subtotal, tax_rate: doc.tax_rate,
-      tax_amount: -doc.tax_amount, total: -doc.total,
-      discount_amount: -doc.discount_amount,
-      notes: `Avoir sur facture ${doc.number}. ${doc.notes || ''}`,
+      subtotal: r.subtotal, tax_rate: doc.tax_rate, tax_amount: r.tax, total: r.total,
+      discount_amount: 0,
+      notes: `Avoir ${partial ? 'partiel' : 'total'} sur facture ${doc.number}.`,
       issue_date: new Date().toISOString().slice(0, 10),
       intervention_id: doc.intervention_id,
+      original_document_id: doc.id,
     }).select().single();
-    if (error || !newDoc) { toast.error('Erreur: ' + (error?.message || '')); return; }
-
-    const { data: lines } = await supabase.from('line_items').select('*').eq('document_id', doc.id);
-    if (lines?.length) {
-      await supabase.from('line_items').insert(lines.map(l => ({
-        document_id: newDoc.id, description: `Avoir — ${l.description}`,
-        quantity: l.quantity, unit: l.unit, unit_price: -l.unit_price,
-      })));
-    }
-    // Émission immédiate : attribution du numéro légal d'avoir
+    if (error || !newDoc) { setCreditSaving(false); toast.error('Erreur: ' + (error?.message || '')); return; }
+    await supabase.from('line_items').insert(r.lines.map(l => ({
+      document_id: newDoc.id, description: `Avoir — ${l.description}`,
+      quantity: l.quantity, unit: l.unit, unit_price: l.unit_price,
+    })));
     const { data: avoirNum, error: emitErr } = await supabase.rpc('emit_document', { _document_id: newDoc.id });
+    setCreditSaving(false);
+    setCreditModal(null);
     if (emitErr) { toast.error('Avoir créé en brouillon, émission refusée: ' + emitErr.message); load(); return; }
     toast.success(`Avoir ${avoirNum} émis pour ${doc.number}`);
     setDetailDoc(null);
@@ -542,6 +552,31 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
           </div>
         </div>
       )}
+      {creditModal && (() => {
+        const r = computeCreditTotals(creditModal.lines, creditModal.qtys, Number(creditModal.doc.tax_rate));
+        return (
+          <div className="overlay" onClick={() => setCreditModal(null)}>
+            <div className="modal" style={{ maxWidth: 600 }} onClick={e => e.stopPropagation()}>
+              <div className="modal-header"><div style={{ fontWeight: 700 }}>Avoir sur {creditModal.doc.number}</div></div>
+              <div className="modal-body">
+                <div style={{ fontSize: 12, color: 'hsl(var(--text3))', marginBottom: 10 }}>Choisissez les quantités à annuler (0 = ligne non créditée).</div>
+                {creditModal.lines.map((l, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 }}>
+                    <div style={{ flex: 1, fontSize: 13 }}>{l.description}<div style={{ fontSize: 11, color: 'hsl(var(--text3))' }}>{l.quantity} {l.unit} × {fC(l.unit_price)}</div></div>
+                    <input className="form-input" type="number" min={0} max={l.quantity} style={{ width: 90 }} value={creditModal.qtys[i]}
+                      onChange={e => { const q = [...creditModal.qtys]; q[i] = Number(e.target.value); setCreditModal({ ...creditModal, qtys: q }); }} />
+                  </div>
+                ))}
+                <div style={{ marginTop: 12, fontWeight: 700, textAlign: 'right' }}>Total avoir : {fC(r.total)}</div>
+              </div>
+              <div className="modal-footer">
+                <button className="btn btn-ghost" onClick={() => setCreditModal(null)}>Annuler</button>
+                <button className="btn btn-primary" onClick={confirmCreditNote} disabled={creditSaving || !r.lines.length}>{creditSaving ? '⏳ Émission...' : '↩ Émettre l\'avoir'}</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
