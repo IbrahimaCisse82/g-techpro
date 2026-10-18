@@ -90,11 +90,23 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     load();
   };
 
+  const freezeIssuedPDF = async (documentId: string) => {
+    const { data, error } = await supabase.functions.invoke('generate-document-pdf', {
+      body: { document_id: documentId },
+    });
+    if (error || !data?.frozen) {
+      toast.error('Document émis, mais copie PDF non confirmée. Réessayez le téléchargement PDF.');
+      return false;
+    }
+    return true;
+  };
+
   // Émission : attribution du numéro légal définitif (contrôles côté base)
   const emitDoc = async (doc: DocumentRow) => {
     if (!confirm(`Émettre ce ${doc.type} ? Le numéro légal définitif sera attribué et le document deviendra non modifiable.`)) return;
     const { data, error } = await supabase.rpc('emit_document', { _document_id: doc.id });
     if (error) { toast.error('Émission refusée: ' + error.message); return; }
+    await freezeIssuedPDF(doc.id);
     toast.success(`Document émis sous le numéro ${data}`);
     setDetailDoc(null);
     load();
@@ -150,6 +162,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     // Émission immédiate : attribution du numéro légal de facture
     const { data: facNum, error: emitErr } = await supabase.rpc('emit_document', { _document_id: newDoc.id });
     if (emitErr) { toast.error('Facture créée en brouillon, émission refusée: ' + emitErr.message); load(); return; }
+    await freezeIssuedPDF(newDoc.id);
     // Mark devis as accepted
     await supabase.from('documents').update({ payment_status: 'accepte' }).eq('id', doc.id);
     toast.success(`Facture ${facNum} créée depuis le devis`);
@@ -211,6 +224,7 @@ const DocumentsPage: React.FC<Props> = ({ user }) => {
     setCreditSaving(false);
     setCreditModal(null);
     if (emitErr) { toast.error('Avoir créé en brouillon, émission refusée: ' + emitErr.message); load(); return; }
+    await freezeIssuedPDF(newDoc.id);
     toast.success(`Avoir ${avoirNum} émis pour ${doc.number}`);
     setDetailDoc(null);
     load();
