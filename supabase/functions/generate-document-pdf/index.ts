@@ -1,11 +1,8 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { sha256, matchesFrozenHash } from "./integrity.ts";
 
 interface ReqBody {
   document_id: string;
@@ -32,10 +29,13 @@ Deno.serve(async (req) => {
       });
     }
 
+    const url = Deno.env.get("SUPABASE_URL");
+    const publicKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !publicKey || !serviceKey) throw new Error("Configuration PDF indisponible");
     const supaUser = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
-        Deno.env.get("SUPABASE_ANON_KEY")!,
+      url,
+      publicKey,
       { global: { headers: { Authorization: authHeader } } }
     );
     const token = authHeader.replace("Bearer ", "");
@@ -47,8 +47,11 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { document_id }: ReqBody = await req.json();
-    if (!document_id) {
+    if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    let body: ReqBody;
+    try { body = await req.json(); } catch { return new Response(JSON.stringify({ error: "JSON invalide" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }); }
+    const document_id = body?.document_id;
+    if (typeof document_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(document_id)) {
       return new Response(JSON.stringify({ error: "document_id required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -68,20 +71,35 @@ Deno.serve(async (req) => {
       });
     }
 
-    const supaSvc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const frozenPath = `${doc.company_id}/${doc.type}/${doc.id}.pdf`;
-    if (doc.number && doc.pdf_hash) {
-      const { data: s0 } = await supaSvc.storage.from("documents-pdf").createSignedUrl(frozenPath, 3600);
-      if (s0) {
-        return new Response(JSON.stringify({ url: s0.signedUrl, path: frozenPath, number: doc.number, frozen: true }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const supaService = createClient(url, serviceKey);
+    const bucket = supaService.storage.from("documents-pdf");
+    const path = `${doc.company_id}/${doc.type}/${doc.id}.pdf`;
+    const respond = (data: object, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const serveFrozen = async (bytes: Uint8Array) => {
+      if (!await matchesFrozenHash(bytes, doc.pdf_hash)) return respond({ error: "PDF altéré : empreinte différente de la copie figée" }, 409);
+      if (!doc.pdf_hash) {
+        const { error } = await supaService.from("documents").update({ pdf_hash: await sha256(bytes) }).eq("id", doc.id).is("pdf_hash", null);
+        if (error) return respond({ error: "Impossible de sceller le PDF : " + error.message }, 500);
+        const { data: sealed, error: readError } = await supaUser.from("documents").select("pdf_hash").eq("id", doc.id).single();
+        if (readError || !sealed?.pdf_hash || !await matchesFrozenHash(bytes, sealed.pdf_hash)) return respond({ error: "Scellement PDF non confirmé" }, 409);
       }
+      const { data: signed, error } = await bucket.createSignedUrl(path, 3600);
+      if (error || !signed) return respond({ error: "Copie PDF indisponible" }, 500);
+      return respond({ url: signed.signedUrl, path, number: doc.number, frozen: true });
+    };
+    if (doc.number) {
+      const { data: stored, error: storedError } = await bucket.download(path);
+      if (stored) return await serveFrozen(new Uint8Array(await stored.arrayBuffer()));
+      // Never regenerate a sealed PDF, even if its stored file has disappeared.
+      if (doc.pdf_hash) return respond({ error: "Copie PDF figée manquante : restauration requise" }, 409);
+      if (storedError && !["404", "400"].includes(String(storedError.statusCode))) return respond({ error: "Lecture du PDF impossible" }, 503);
     }
 
-    const { data: lines } = await supaUser
+    const { data: lines, error: linesError } = await supaUser
       .from("line_items")
       .select("*")
-      .eq("document_id", document_id);
+      .eq("document_id", document_id).order("id");
+    if (linesError) return respond({ error: "Lecture des lignes impossible" }, 500);
 
     const { data: company } = await supaUser
       .from("companies")
@@ -91,7 +109,7 @@ Deno.serve(async (req) => {
 
     // ============ PDF generation ============
     const pdf = await PDFDocument.create();
-    const page = pdf.addPage([595, 842]); // A4
+    let page = pdf.addPage([595, 842]); // A4
     const font = await pdf.embedFont(StandardFonts.Helvetica);
     const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
 
@@ -101,6 +119,10 @@ Deno.serve(async (req) => {
     const light = rgb(0.95, 0.96, 0.98);
 
     let y = 800;
+    const footer = () => page.drawText(`G-TechPro - ${doc.number ?? "Brouillon"} - Page ${pdf.getPageCount()}`, { x: 40, y: 40, size: 8, font, color: grey });
+    const ensureSpace = (height: number) => {
+      if (y - height < 70) { footer(); page = pdf.addPage([595, 842]); y = 800; }
+    };
     const left = 40;
 
     // Header brand
@@ -114,7 +136,7 @@ Deno.serve(async (req) => {
     const title =
       doc.type === "devis" ? "DEVIS" : doc.type === "avoir" ? "AVOIR" : "FACTURE";
     page.drawText(title, { x: 470, y, size: 20, font: bold, color: blue });
-    page.drawText(doc.number, {
+    page.drawText(doc.number ?? "Brouillon", {
       x: 470, y: y - 16, size: 11, font: bold, color: dark,
     });
 
@@ -153,7 +175,7 @@ Deno.serve(async (req) => {
     y -= 28;
 
     for (const l of lines ?? []) {
-      if (y < 120) { y = 800; pdf.addPage([595, 842]); }
+      ensureSpace(32);
       const total = Number(l.quantity) * Number(l.unit_price);
       page.drawText(String(l.description ?? "").slice(0, 60), { x: left + 8, y, size: 9, font, color: dark });
       page.drawText(`${l.quantity} ${l.unit ?? ""}`, { x: 320, y, size: 9, font, color: dark });
@@ -163,7 +185,8 @@ Deno.serve(async (req) => {
       page.drawLine({ start: { x: left, y: y + 4 }, end: { x: 555, y: y + 4 }, thickness: 0.3, color: light });
     }
 
-    // Totals
+    // Keep the totals block together.
+    ensureSpace(130);
     y -= 20;
     const tx = 380;
     const drawRow = (label: string, val: string, b = false, color = dark) => {
@@ -184,59 +207,30 @@ Deno.serve(async (req) => {
       y -= 12;
       const wrapped = String(doc.notes).match(/.{1,90}/g) ?? [];
       for (const w of wrapped) {
+        ensureSpace(16);
         page.drawText(w, { x: left, y, size: 9, font, color: dark });
         y -= 12;
       }
     }
 
-    // Footer
-    page.drawText(
-      `G-TechPro — Document généré le ${fDate(new Date().toISOString())} — ${doc.number}`,
-      { x: left, y: 40, size: 8, font, color: grey }
-    );
-
+    footer();
     const pdfBytes = await pdf.save();
-
-    // Upload with service role (bypasses RLS but path is checked)
-    const supaService = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-    const path = `${doc.company_id}/${doc.type}/${doc.id}.pdf`;
-    const { error: upErr } = await supaService.storage
-      .from("documents-pdf")
-      .upload(path, pdfBytes, {
-        contentType: "application/pdf",
-        upsert: true,
-      });
+    const { error: upErr } = await bucket.upload(path, pdfBytes, {
+      contentType: "application/pdf",
+      // Concurrent requests cannot replace the first issued copy.
+      upsert: !doc.number,
+    });
     if (upErr) {
-      return new Response(JSON.stringify({ error: upErr.message }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      if (doc.number) {
+        const { data: winner } = await bucket.download(path);
+        if (winner) return await serveFrozen(new Uint8Array(await winner.arrayBuffer()));
+      }
+      return respond({ error: "Enregistrement PDF impossible : " + upErr.message }, 500);
     }
-
-    // Scelle la copie figée d'un document émis (empreinte SHA-256 du PDF)
-    if (doc.number && !doc.pdf_hash) {
-      const digest = await crypto.subtle.digest("SHA-256", pdfBytes);
-      const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-      await supaService.from("documents").update({ pdf_hash: hex }).eq("id", doc.id);
-    }
-
-    const { data: signed, error: signErr } = await supaService.storage
-      .from("documents-pdf")
-      .createSignedUrl(path, 60 * 60); // 1h
-    if (signErr || !signed) {
-      return new Response(JSON.stringify({ error: signErr?.message ?? "sign error" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    return new Response(
-      JSON.stringify({ url: signed.signedUrl, path, number: doc.number }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    if (doc.number) return await serveFrozen(pdfBytes);
+    const { data: signed, error: signErr } = await bucket.createSignedUrl(path, 3600);
+    if (signErr || !signed) return respond({ error: "PDF indisponible" }, 500);
+    return respond({ url: signed.signedUrl, path, number: null, frozen: false });
   } catch (e) {
     console.error("generate-document-pdf error", e);
     return new Response(JSON.stringify({ error: String(e) }), {
