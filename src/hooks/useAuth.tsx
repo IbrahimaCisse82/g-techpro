@@ -5,6 +5,12 @@ import type { Database } from '@/integrations/supabase/types';
 
 type AppRole = Database['public']['Enums']['app_role'];
 
+export interface Membership {
+  company_id: string;
+  company_name: string;
+  role: AppRole;
+}
+
 export interface AppUser {
   id: string;
   user_id: string;
@@ -17,6 +23,7 @@ export interface AppUser {
   two_fa_enabled: boolean;
   last_login_at: string | null;
   company_name: string | null;
+  memberships: Membership[];
 }
 
 interface AuthContextType {
@@ -26,6 +33,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, meta?: { first_name?: string; last_name?: string }) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
+  switchCompany: (companyId: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
