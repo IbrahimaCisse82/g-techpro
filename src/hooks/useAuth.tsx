@@ -155,8 +155,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSession(null);
   };
 
+  const switchCompany = async (companyId: string) => {
+    if (!session?.user) return;
+    await supabase
+      .from('profiles')
+      .update({ current_company_id: companyId })
+      .eq('user_id', session.user.id);
+    const appUser = await fetchProfile(session.user);
+    setUser(appUser);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut, switchCompany }}>
       {children}
     </AuthContext.Provider>
   );
