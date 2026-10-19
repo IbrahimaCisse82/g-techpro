@@ -893,6 +893,44 @@ export type Database = {
           },
         ]
       }
+      memberships: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          invited_by: string | null
+          is_active: boolean
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          is_active?: boolean
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          is_active?: boolean
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memberships_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           content: string
@@ -1224,6 +1262,7 @@ export type Database = {
         Row: {
           company_id: string | null
           created_at: string
+          current_company_id: string | null
           email: string
           first_name: string
           id: string
@@ -1237,6 +1276,7 @@ export type Database = {
         Insert: {
           company_id?: string | null
           created_at?: string
+          current_company_id?: string | null
           email: string
           first_name?: string
           id?: string
@@ -1250,6 +1290,7 @@ export type Database = {
         Update: {
           company_id?: string | null
           created_at?: string
+          current_company_id?: string | null
           email?: string
           first_name?: string
           id?: string
@@ -1264,6 +1305,13 @@ export type Database = {
           {
             foreignKeyName: "profiles_company_id_fkey"
             columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_current_company_id_fkey"
+            columns: ["current_company_id"]
             isOneToOne: false
             referencedRelation: "companies"
             referencedColumns: ["id"]
@@ -1873,6 +1921,41 @@ export type Database = {
           },
         ]
       }
+      support_access_grants: {
+        Row: {
+          company_id: string
+          created_at: string
+          expires_at: string
+          granted_by: string
+          id: string
+          reason: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          expires_at: string
+          granted_by: string
+          id?: string
+          reason: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          expires_at?: string
+          granted_by?: string
+          id?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_access_grants_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       technician_locations: {
         Row: {
           accuracy: number | null
@@ -2155,6 +2238,7 @@ export type Database = {
         Returns: boolean
       }
       check_user_quota: { Args: { _company_id: string }; Returns: boolean }
+      current_company: { Args: never; Returns: string }
       document_canonical: { Args: { _id: string }; Returns: string }
       emit_document: { Args: { _document_id: string }; Returns: string }
       generate_contract_intervention: {
@@ -2185,6 +2269,13 @@ export type Database = {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      has_company_role: {
+        Args: {
+          _company_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2192,6 +2283,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_member: { Args: { _company_id: string }; Returns: boolean }
       next_document_number: {
         Args: {
           _company_id: string
@@ -2219,7 +2311,16 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "super_admin" | "admin_entreprise" | "technicien" | "assistant"
+      app_role:
+        | "super_admin"
+        | "admin_entreprise"
+        | "technicien"
+        | "assistant"
+        | "manager"
+        | "sales"
+        | "technician"
+        | "accountant"
+        | "storekeeper"
       billing_period: "mensuel" | "annuel"
       document_status:
         | "brouillon"
@@ -2381,7 +2482,17 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["super_admin", "admin_entreprise", "technicien", "assistant"],
+      app_role: [
+        "super_admin",
+        "admin_entreprise",
+        "technicien",
+        "assistant",
+        "manager",
+        "sales",
+        "technician",
+        "accountant",
+        "storekeeper",
+      ],
       billing_period: ["mensuel", "annuel"],
       document_status: [
         "brouillon",

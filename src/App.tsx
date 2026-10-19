@@ -54,7 +54,7 @@ type NotificationRow = Tables<'notifications'>;
 interface SearchResult { icon: string; label: string; sub?: string | null; type: string; page: PageId }
 
 const AppContent: React.FC = () => {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, signOut, switchCompany } = useAuth();
   const isMobile = useIsMobile();
   const [forceDesktop, setForceDesktop] = useState(false);
   const [mfaPassed, setMfaPassed] = useState(false);
@@ -398,6 +398,19 @@ const AppContent: React.FC = () => {
             </button>
             <h1 className="app-header-title">{pageTitle}</h1>
             <div className="app-header-actions">
+              {user && user.memberships.length > 1 && (
+                <select
+                  className="search-input"
+                  style={{ width: 'auto', marginRight: 8 }}
+                  value={user.company_id ?? ''}
+                  onChange={e => switchCompany(e.target.value)}
+                  title="Changer d'entreprise"
+                >
+                  {user.memberships.map(m => (
+                    <option key={m.company_id} value={m.company_id}>{m.company_name}</option>
+                  ))}
+                </select>
+              )}
               <div className="search-wrap" ref={searchRef}>
                 <div className="search-box">
                   <Ico n="search" size={14} col="hsl(var(--text3))" />
